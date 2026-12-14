@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>관리품 검수 관리</title>
+<style>
+:root{--blue:#245b9e;--pale:#edf4fc;--ink:#202938;--muted:#6b7788;--line:#e2e7ee;--bg:#f5f7fa;--green:#237a4b;--amber:#a86412}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer;border:1px solid var(--line);background:white;border-radius:9px;padding:9px 13px;color:var(--ink)}button.primary{background:var(--blue);color:white;border-color:var(--blue)}button:disabled{opacity:.4;cursor:not-allowed}.app{max-width:1400px;margin:auto;padding:28px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:22px}.eyebrow{color:var(--blue);font-weight:700;font-size:12px;letter-spacing:.08em}.top h1{margin:3px 0;font-size:26px}.muted{color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}.stat,.panel{background:white;border:1px solid var(--line);border-radius:14px}.stat{padding:17px;cursor:pointer;transition:border-color .15s,box-shadow .15s}.stat:hover,.stat.selected{border-color:var(--blue);box-shadow:0 0 0 2px #245b9e18}.stat span{color:var(--muted);font-size:12px}.stat strong{display:block;font-size:26px;margin-top:4px}.toolbar{display:flex;gap:10px;flex-wrap:wrap;padding:14px;background:white;border:1px solid var(--line);border-radius:14px;margin-bottom:14px}.toolbar input,.toolbar select{border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:white}.toolbar input[type=search]{min-width:150px;flex:0 1 230px}.panel{overflow:hidden}.panelhead{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.panelhead h2{font-size:16px;margin:0}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:850px}th,td{text-align:left;padding:13px 16px;border-bottom:1px solid #edf0f4;white-space:nowrap}th{font-size:12px;color:var(--muted);background:#fafbfd}tbody tr:hover{background:#f8fbff}td.name{font-weight:650;white-space:normal;min-width:230px}.delete-btn{color:#a83232;border-color:#efcaca}.issue-ack{display:inline-flex;align-items:center;gap:3px;margin-left:5px;font-size:11px;color:var(--muted);vertical-align:middle;cursor:pointer}.issue-ack input{margin:0;cursor:pointer}.issue-ack:has(input:checked){color:var(--green)}.row-download{width:34px;height:34px;padding:7px;vertical-align:middle;color:#aab2bd;background:transparent;border:0;box-shadow:none}.row-download svg{display:block;width:20px;height:20px}.row-download:disabled{opacity:1;cursor:not-allowed;color:#aab2bd;background:transparent;border:0}.row-download.ready{color:var(--green);background:transparent;border:0}.row-download:not(:disabled):hover{background:transparent;color:#17663b}.pill{display:inline-block;border-radius:99px;padding:4px 9px;font-size:12px;background:#f0f2f5;color:#596474}.pill.done{background:#e8f5ed;color:var(--green)}.pill.active{background:#eaf2fc;color:var(--blue)}.pill.wait{background:#fff3df;color:var(--amber)}.empty{padding:45px;text-align:center;color:var(--muted)}.modal{position:fixed;inset:0;background:#15223866;display:none;align-items:center;justify-content:center;padding:20px;z-index:5}.modal.show{display:flex}.dialog{background:white;border-radius:16px;width:min(950px,100%);max-height:92vh;overflow:auto;box-shadow:0 20px 70px #10213b35}.dialoghead{position:sticky;top:0;background:white;padding:18px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;z-index:1}.dialoghead h2{margin:0;font-size:19px}.content{padding:22px}.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.register-fields{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}.span3{grid-column:span 3}.field{display:flex;flex-direction:column;gap:5px}.field label{font-size:12px;color:var(--muted);font-weight:650}.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px;background:white}.field textarea{min-height:75px;resize:none}.span2{grid-column:span 2}.span4{grid-column:span 4}.team{border:1px solid var(--line);border-radius:12px;margin-top:18px;overflow:hidden}.teamtitle{padding:12px 15px;background:#f8fafc;display:flex;justify-content:space-between;align-items:center}.teamtitle h3{margin:0;font-size:15px}.teambody{padding:15px}.checks{display:flex;flex-direction:column;gap:8px;margin:12px 0}.lotrow{display:grid;grid-template-columns:125px repeat(5,minmax(90px,1fr));gap:7px;align-items:center}.lotlabel{font-weight:700;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#f4f7fb;border-radius:7px;padding:8px}.lotrow input{min-width:0;width:100%;border:1px solid var(--line);border-radius:7px;padding:7px 8px;font-size:12px}.checkable-field{position:relative;min-width:0;width:100%}.lotrow .checkable-field input{min-width:0;width:100%;border:1px solid var(--line);border-radius:7px;padding:7px 29px 7px 8px;font-size:12px}.lotrow .checkable-field.no-check input{padding-right:8px}.qc-check-toggle{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:23px;height:23px;padding:0;border:0;border-radius:5px;color:#7c8796;background:transparent;font-size:14px;line-height:1}.qc-check-toggle.checked{color:#fff;background:var(--green)}.purchase-layout{display:grid;grid-template-columns:125px repeat(5,minmax(0,1fr));gap:7px;align-items:start}.purchase-checks{min-width:0;grid-column:1 / span 4}.purchase-checks .fields{grid-template-columns:minmax(0,1fr)}.purchase-checks .lotrow,.purchase-checks .lothead{grid-template-columns:125px repeat(3,minmax(0,1fr));min-width:0}@media(max-width:800px){.purchase-checks .lotrow,.purchase-checks .lothead{grid-template-columns:100px repeat(3,minmax(90px,1fr));min-width:400px}}.purchase-layout .location-field{grid-column:5 / span 2;min-width:0}.location-label{display:block;font-size:12px;color:var(--muted);font-weight:650;margin-bottom:5px}.purchase-layout .location-box{margin:0;padding:10px}.purchase-layout .location-row{grid-template-columns:max-content 68px 20px;gap:5px}.purchase-layout .place-options{gap:5px;flex-wrap:nowrap;white-space:nowrap}.purchase-layout .place-btn{padding:5px 6px;font-size:10px;white-space:nowrap}.purchase-layout .location-row input{padding:6px 5px;font-size:11px}.purchase-layout .location-actions{gap:6px;font-size:12px}.purchase-layout .add-location{padding:6px 8px;font-size:11px}.purchase-layout .remove-location{width:20px;font-size:17px}.remove-location{width:24px;height:24px;padding:0;border:0;background:transparent;color:#a83232;font-size:20px;line-height:1}.lothead{display:grid;grid-template-columns:125px repeat(5,minmax(90px,1fr));gap:7px;font-size:11px;color:var(--muted);padding:0 0 2px}.lothead span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:800px){.lotrow,.lothead{grid-template-columns:100px repeat(5,minmax(90px,1fr));min-width:600px}.checks{overflow-x:auto}}.location-box{margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:9px}.location-head,.location-row{display:grid;grid-template-columns:minmax(120px,1fr) 140px 28px;gap:8px;align-items:center}.location-head{font-size:12px;color:var(--muted);margin-bottom:6px}.location-row{margin:6px 0}.place-options{display:flex;gap:5px;flex-wrap:wrap}.place-btn{padding:7px 10px;font-size:12px}.place-btn.active{background:var(--blue);border-color:var(--blue);color:#fff}.location-row input{min-width:0;width:100%;border:1px solid var(--line);border-radius:7px;padding:8px}.location-actions{display:flex;justify-content:space-between;align-items:center;margin-top:9px}.location-total{font-weight:700;color:var(--blue)}.teamfoot{display:grid;grid-template-columns:1fr 2fr;gap:12px}@media(max-width:900px){.purchase-layout{grid-template-columns:1fr}.purchase-checks,.purchase-layout .location-field{grid-column:1 / -1}.purchase-layout .location-box{max-width:none}}.actions{display:flex;gap:8px;justify-content:flex-end;padding:16px 22px;border-top:1px solid var(--line);position:sticky;bottom:0;background:white}.notice{background:var(--pale);color:#315c8c;padding:10px 12px;border-radius:9px;margin:0 0 14px;font-size:12px}.small{font-size:12px}@media(max-width:800px){.register-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.register-fields .span3{grid-column:span 2}.toolbar{align-items:stretch}.toolbar input[type=search]{flex:1 1 100%;min-width:0}.app{padding:15px}.stats{grid-template-columns:repeat(2,1fr)}.fields{grid-template-columns:repeat(2,1fr)}.checks{grid-template-columns:repeat(2,1fr)}.span4{grid-column:span 2}.top{align-items:flex-start;flex-direction:column}.teamfoot{grid-template-columns:1fr}}
+</style><style>
+#authGate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}.auth-card{background:white;border:1px solid var(--line);border-radius:14px;padding:28px;width:min(420px,100%)}.auth-card h1{font-size:22px;margin:0 0 8px}.auth-card p{color:var(--muted)}.auth-card input{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;margin:10px 0}.auth-card button{width:100%}#authMessage{min-height:24px;color:var(--blue);font-size:13px}body:not(.authenticated) .app{display:none}
+</style></head><body><section id="authGate"><div class="auth-card"><div class="eyebrow">QUALITY CONTROL</div><h1 id="authTitle">관리품 검수 관리 로그인</h1><form id="authForm"><input id="authEmail" type="email" required autocomplete="username" placeholder="이메일 주소"><input id="authPassword" type="password" required minlength="8" autocomplete="current-password" placeholder="비밀번호"><button class="primary" id="authSubmit" type="submit">로그인</button></form><div id="authMessage" role="status"></div></div></section><section id="pendingGate" style="display:none;min-height:100vh;align-items:center;justify-content:center;padding:20px"><div class="auth-card"><div class="eyebrow">QUALITY CONTROL</div><h1 id="pendingTitle">가입 승인 대기</h1><p id="pendingMessage">관리자가 가입 신청을 확인하고 있습니다.</p><p class="muted small" id="pendingEmail"></p><button id="pendingSignOut" type="button">로그아웃</button></div></section><main class="app">
+<header class="top"><div><div class="eyebrow">QUALITY CONTROL</div><h1>관리품 검수 관리</h1></div><div style="display:flex;gap:8px;align-items:center"><span class="muted small" id="signedInEmail"></span><button id="manageMembers" type="button" hidden>가입 승인</button><button id="changePassword" type="button">비밀번호 설정/변경</button><button id="signOut" type="button">로그아웃</button><button class="primary" id="add" type="button">＋ 입고 건 등록</button></div></header>
+<section class="stats"><div class="stat" data-stat="all"><span>전체 입고 건</span><strong id="total">0</strong></div><div class="stat" data-stat="pending"><span>검수 전</span><strong id="progress">0</strong></div><div class="stat" data-stat="done"><span>검수 완료</span><strong id="complete">0</strong></div><div class="stat" data-stat="issue"><span>보완 요청 있음</span><strong id="issues">0</strong></div></section>
+<section class="toolbar"><input id="search" type="search" placeholder="제품명, Lot NO., 담당자 검색"><label class="muted">입고일</label><input id="from" type="date" aria-label="입고일 시작"><span class="muted">~</span><input id="to" type="date" aria-label="입고일 종료"><button id="downloadSelected" type="button">다운로드</button><button id="clear">초기화</button></section>
+<section class="panel"><div class="panelhead"><h2>입고 건 목록 <span class="muted small" id="count"></span></h2></div><div class="tablewrap"><table><thead><tr><th><input id="selectAll" type="checkbox" aria-label="전체 선택"></th><th>입고일</th><th>제품명</th><th>Lot NO.</th><th>입고수량</th><th>구매팀</th><th>상품개발팀</th><th>디자인팀</th><th>진행 상태</th><th>관리</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty" hidden>검색 조건에 맞는 입고 건이 없습니다.</div></div></section>
+</main>
+<div class="modal" id="passwordModal"><div class="dialog" style="max-width:440px"><div class="dialoghead"><h2>비밀번호 설정</h2></div><form id="passwordSetupForm"><div class="content"><p>초대가 확인되었습니다. 이 웹사이트에서 로그인에 사용할 비밀번호를 설정하세요.</p><input id="newPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="새 비밀번호 (8자 이상)" style="width:100%;margin:6px 0;padding:10px"><input id="confirmPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="새 비밀번호 확인" style="width:100%;margin:6px 0;padding:10px"><div id="passwordMessage" role="status" class="muted small"></div></div><div class="actions"><button id="cancelPasswordSetup" type="button">나중에</button><button class="primary" type="submit">비밀번호 설정</button></div></form></div></div>
+<div class="modal" id="membersModal"><div class="dialog" style="max-width:650px"><div class="dialoghead"><h2>가입 신청 승인</h2><button id="closeMembers" type="button">닫기 ✕</button></div><div class="content"><p class="muted small">승인한 사용자만 공용 검수 기록을 조회하고 수정할 수 있습니다.</p><div id="membersList">불러오는 중...</div></div></div></div>
+<div class="modal" id="deleteModal"><div class="dialog" style="max-width:440px"><div class="dialoghead"><h2>입고 건 삭제</h2></div><div class="content"><p id="deleteMessage">이 입고 건을 삭제할까요?</p><p class="muted small">삭제하면 해당 입고 건과 모든 팀의 검수 기록이 함께 삭제됩니다.</p></div><div class="actions"><button type="button" id="deleteCancel">취소</button><button type="button" class="primary" id="deleteConfirm" style="background:#a83232;border-color:#a83232">삭제하기</button></div></div></div>
+<div class="modal" id="modal"><div class="dialog"><div class="dialoghead"><h2 id="dialogTitle">입고 건 등록</h2><button id="close">닫기 ✕</button></div><form id="form" autocomplete="off"><div class="content"><div class="fields register-fields">
+<div class="field span2"><label>제품명 *</label><input name="product" required placeholder="제품명 / 기획세트명"></div>
+<div class="field span2"><label>입고일 *</label><input name="date" type="text" required placeholder="예: 2026.12.11"></div>
+<div class="field span2"><label>사용기한</label><input name="expiry" type="text" placeholder="예: 2028.12.10"></div>
+<div class="field span3"><label>Lot NO. (최대 5개)</label><div id="lotInputs" class="fields" style="grid-template-columns:repeat(5,minmax(0,1fr));gap:7px"><input name="lot1" placeholder="Lot NO. 1"><input name="lot2" placeholder="Lot NO. 2"><input name="lot3" placeholder="Lot NO. 3"><input name="lot4" placeholder="Lot NO. 4"><input name="lot5" placeholder="Lot NO. 5"></div></div>
+<div class="field"><label>입고수량</label><input name="qty" type="number" min="0"></div>
+<div class="field span2"><label>입고 건 메모</label><input name="memo" placeholder="선택 입력"></div></div>
+<div id="teams"></div></div><div class="actions"><span id="saveMessage" role="status" class="small" style="margin-right:auto"></span><button type="button" id="cancel">취소</button><button class="primary" id="saveBtn" type="button">저장</button></div></form></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+const SUPABASE_URL='https://mebvuncugzgyiijnbnib.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_ksFncve0v7caGvYWmoTG1Q_lqemQiVD';
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+let currentUser=null, currentMember=null, inviteFlow=false;
+const callbackHash=new URLSearchParams(window.location.hash.slice(1).replace('/',''));
+const callbackQuery=new URLSearchParams(window.location.search);
+const callbackType=callbackHash.get('type')||callbackQuery.get('type');
+inviteFlow=['invite','recovery'].includes(callbackType)||callbackQuery.has('code')||callbackQuery.has('token_hash');
+const authMessage=text=>document.querySelector('#authMessage').textContent=text;
+async function authRequest(promise){
+ let timer;
+ try{
+  return await Promise.race([
+   promise,
+   new Promise(resolve=>{timer=setTimeout(()=>resolve({timedOut:true,error:{message:'응답 시간 초과'}}),8000);})
+  ]);
+ }catch(error){return {error,timedOut:false};}
+ finally{clearTimeout(timer);}
+}
+function showAuthGate(){
+ document.body.classList.remove('authenticated');
+ document.querySelector('#authGate').style.display='flex';
+ document.querySelector('#pendingGate').style.display='none';
+}
+function showPending(member,error){
+ document.body.classList.remove('authenticated');
+ document.querySelector('#authGate').style.display='none';
+ document.querySelector('#pendingGate').style.display='flex';
+ document.querySelector('#pendingEmail').textContent=currentUser?.email||'';
+ document.querySelector('#pendingTitle').textContent=error?'권한 확인 오류':member?.status==='rejected'?'가입 신청 반려':'가입 승인 대기';
+ document.querySelector('#pendingMessage').textContent=error?'계정 승인 상태를 확인할 수 없습니다. 관리자에게 문의해주세요.':member?.status==='rejected'?'가입 신청이 승인되지 않았습니다. 관리자에게 문의해주세요.':'관리자가 가입 신청을 확인하고 있습니다. 승인 후 다시 로그인하면 검수 데이터를 사용할 수 있습니다.';
+}
+async function applySession(session){
+ currentUser=session?.user||null;
+ if(!currentUser){document.querySelector('#manageMembers').hidden=true;document.querySelector('#changePassword').hidden=true;document.querySelector('#signOut').hidden=true;document.querySelector('#passwordModal').classList.remove('show');showAuthGate();document.querySelector('#authForm').hidden=false;records=[];render();return;}
+ document.querySelector('#pendingGate').style.display='none';
+ document.body.classList.add('authenticated');
+ document.querySelector('#authGate').style.display='none';
+ document.querySelector('#signedInEmail').textContent=currentUser.email||'';
+ document.querySelector('#manageMembers').hidden=true;
+ document.querySelector('#changePassword').hidden=false;
+ document.querySelector('#signOut').hidden=false;
+ if(inviteFlow){
+  document.querySelector('#passwordMessage').textContent='초대 링크로 로그인되었습니다. 비밀번호를 정하면 다음부터 이메일과 비밀번호로 로그인할 수 있습니다.';
+  document.querySelector('#passwordModal').classList.add('show');
+ }
+ setTimeout(()=>loadRecords(),0);
+}
+document.querySelector('#authForm').addEventListener('submit',async e=>{
+ e.preventDefault();const email=document.querySelector('#authEmail').value.trim(),password=document.querySelector('#authPassword').value;
+ authMessage('로그인 중입니다.');
+ const {data,error,timedOut}=await authRequest(supabaseClient.auth.signInWithPassword({email,password}));
+ if(timedOut){authMessage('Supabase가 8초 동안 응답하지 않았습니다. 프로젝트 상태와 연결을 확인한 뒤 다시 시도해주세요.');return;}
+ if(error){authMessage('로그인에 실패했습니다. 이메일과 비밀번호를 확인해주세요. ('+error.message+')');return;}
+ await applySession(data.session);
+});
+document.querySelector('#passwordSetupForm').addEventListener('submit',async e=>{
+ e.preventDefault();const password=document.querySelector('#newPassword').value,confirm=document.querySelector('#confirmPassword').value;
+ if(password!==confirm){document.querySelector('#passwordMessage').textContent='비밀번호가 서로 다릅니다.';return;}
+ document.querySelector('#passwordMessage').textContent='비밀번호를 저장하는 중입니다.';
+ const {error,timedOut}=await authRequest(supabaseClient.auth.updateUser({password}));
+ if(timedOut){document.querySelector('#passwordMessage').textContent='요청 시간이 초과되었습니다. 잠시 후 다시 시도해주세요.';return;}
+ if(error){document.querySelector('#passwordMessage').textContent='비밀번호를 설정하지 못했습니다: '+error.message;return;}
+ inviteFlow=false;history.replaceState(null,'',window.location.pathname+window.location.search);
+ document.querySelector('#passwordModal').classList.remove('show');
+ document.querySelector('#passwordMessage').textContent='비밀번호를 설정했습니다. 다음부터 이메일과 비밀번호로 로그인하세요.';
+ await loadRecords();
+});
+document.querySelector('#cancelPasswordSetup').addEventListener('click',()=>{
+ inviteFlow=false;document.querySelector('#passwordModal').classList.remove('show');setTimeout(()=>loadRecords(),0);
+});
+document.querySelector('#changePassword').addEventListener('click',()=>{
+ document.querySelector('#passwordSetupForm').reset();
+ document.querySelector('#passwordMessage').textContent='';
+ document.querySelector('#passwordModal').classList.add('show');
+});
+document.querySelector('#signOut').addEventListener('click',async()=>{await supabaseClient.auth.signOut();});
+document.querySelector('#pendingSignOut').addEventListener('click',async()=>{await supabaseClient.auth.signOut();});
+document.querySelector('#manageMembers').addEventListener('click',async()=>{document.querySelector('#membersModal').classList.add('show');await loadApprovalList();});
+document.querySelector('#closeMembers').addEventListener('click',()=>document.querySelector('#membersModal').classList.remove('show'));
+document.querySelector('#membersList').addEventListener('click',async e=>{
+ const button=e.target.closest('[data-member-action]');if(!button)return;
+ const {error}=await supabaseClient.from('qc_members').update({status:button.dataset.memberAction}).eq('user_id',button.dataset.userId);
+ if(error){alert('승인 상태를 바꾸지 못했습니다: '+error.message);return;}
+ await loadApprovalList();
+});
+supabaseClient.auth.onAuthStateChange((_event,session)=>setTimeout(()=>applySession(session),0));
+const inviteTokenHash=callbackQuery.get('token_hash');
+if(inviteTokenHash&&callbackType==='invite'){
+ supabaseClient.auth.verifyOtp({token_hash:inviteTokenHash,type:'invite'}).then(({data,error})=>{
+  if(error){authMessage('초대 링크를 확인하지 못했습니다. 링크가 만료되었을 수 있습니다. ('+error.message+')');return;}
+  applySession(data.session);
+ });
+}else supabaseClient.auth.getSession().then(({data,error})=>{
+ if(error)authMessage('로그인 상태를 확인하지 못했습니다: '+error.message);
+ applySession(data?.session);
+});
+const teamDefs=[
+ {key:'purchase',name:'구매팀',items:['부자재 이상 유무','임가공 이상 유무','재활용 표기']},
+ {key:'development',name:'상품개발팀',items:['전성분','주의사항 문구','내용물','기타']},
+ {key:'design',name:'디자인팀',items:['색감','핀트','시안 위치','바코드','기타']}
+];
+let records=[]; let editing=null, mode='register', deleteTarget=null;
+async function loadRecords(){
+ const {data,error}=await supabaseClient.from('qc_records').select('id,record').order('created_at',{ascending:false});
+ if(error){alert('검수 데이터를 불러오지 못했습니다. Supabase 테이블 설정과 로그인을 확인해주세요. ('+error.message+')');return false;}
+ records=(data||[]).map(row=>row.record);
+ let legacy=[];try{legacy=JSON.parse(localStorage.getItem('qc_records_v1')||'[]')||[]}catch(_){}
+ if(!data?.length&&legacy.length){
+  const rows=legacy.map(record=>({id:record.id,created_by:currentUser?.id||null,record}));
+  const migrated=await supabaseClient.from('qc_records').upsert(rows,{onConflict:'id'});
+  if(migrated.error){alert('기존 브라우저 기록을 옮기지 못했습니다: '+migrated.error.message);records=legacy;return false;}
+  localStorage.removeItem('qc_records_v1');records=legacy;
+ }
+ render();return true;
+}
+async function loadApprovalList(){
+ const box=document.querySelector('#membersList');box.textContent='불러오는 중...';
+ const {data,error}=await supabaseClient.from('qc_members').select('user_id,email,status,created_at').eq('status','pending').order('created_at',{ascending:true});
+ if(error){box.textContent='가입 신청 목록을 불러오지 못했습니다: '+error.message;return;}
+ if(!data?.length){box.innerHTML='<p class="muted">승인 대기 중인 가입 신청이 없습니다.</p>';return;}
+ box.innerHTML=data.map(m=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)"><div><strong>'+esc(m.email)+'</strong><div class="muted small">'+esc(new Date(m.created_at).toLocaleString())+'</div></div><div style="display:flex;gap:6px"><button type="button" data-member-action="approved" data-user-id="'+esc(m.user_id)+'" class="primary">승인</button><button type="button" data-member-action="rejected" data-user-id="'+esc(m.user_id)+'" class="delete-btn">거절</button></div></div>').join('');
+}
+function newId(){return (globalThis.crypto&&crypto.randomUUID)?crypto.randomUUID():('qc-'+Date.now()+'-'+Math.random().toString(36).slice(2,9));}
+const $=s=>document.querySelector(s);
+function stage(r){return teamDefs.every(t=>r.teams?.[t.key]?.done)?'검수 완료':'검수 전'}
+function pill(done,active){return `<span class="pill ${done?'done':active?'active':'wait'}">${done?'완료':active?'진행 중':'대기'}</span>`}
+function lotsOf(r){if(!r)return [];return Array.isArray(r.lots)?r.lots.filter(Boolean):(r.lot?[r.lot]:[])}
+let statFilter='all';
+function hasIssue(r){return teamDefs.some(t=>(r.teams?.[t.key]?.issue||'').trim())}
+function hasUnreviewedIssue(r){return hasIssue(r)&&!r.issuesReviewed}
+function dateSortKey(r){const digits=Array.from(String(r.date||'')).filter(ch=>ch>='0'&&ch<='9').join('');return digits.length===8?Number(digits):0}
+function render(){let q=$('#search').value.trim().toLowerCase(),from=$('#from').value,to=$('#to').value;
+let list=records.filter(r=>(!q||[r.product,...lotsOf(r),...teamDefs.map(t=>r.teams?.[t.key]?.owner||'')].join(' ').toLowerCase().includes(q))&&(!from||String(r.date||'').replace(/\D/g,'')>=from.replace(/\D/g,''))&&(!to||String(r.date||'').replace(/\D/g,'')<=to.replace(/\D/g,''))&&(statFilter==='all'||(statFilter==='pending'&&stage(r)==='검수 전')||(statFilter==='done'&&stage(r)==='검수 완료')||(statFilter==='issue'&&hasUnreviewedIssue(r)))).sort((a,b)=>dateSortKey(b)-dateSortKey(a));
+$('#total').textContent=records.length;$('#progress').textContent=records.filter(r=>stage(r)==='검수 전').length;$('#complete').textContent=records.filter(r=>stage(r)==='검수 완료').length;$('#issues').textContent=records.filter(hasUnreviewedIssue).length;$('#count').textContent=`(${list.length}건)`;
+document.querySelectorAll('.stat').forEach(el=>el.classList.toggle('selected',el.dataset.stat===statFilter));
+$('#rows').innerHTML=list.map(r=>`<tr><td><input type="checkbox" class="row-select" value="${r.id}" aria-label="${esc(r.product)} 선택"></td><td>${esc(r.date||'—')}</td><td class="name">${esc(r.product)}</td><td>${esc(lotsOf(r).join(', ')||'—')}</td><td>${esc(r.qty||'—')}</td>${teamDefs.map(t=>`<td>${pill(r.teams?.[t.key]?.done,false)}</td>`).join('')}<td><span class="pill ${stage(r)==='검수 완료'?'done':'wait'}">${stage(r)}</span></td><td><button data-edit="${r.id}" type="button">열기</button> <button data-delete="${r.id}" class="delete-btn" type="button">삭제</button> <button data-download="${r.id}" class="row-download ${stage(r)==='검수 완료'?'ready':''}" type="button" aria-label="PDF 다운로드" title="${stage(r)==='검수 완료'?'PDF 다운로드':'검수 완료 후 다운로드 가능'}" ${stage(r)==='검수 완료'?'':'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v3h14v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>${hasIssue(r)?'<label class="issue-ack" title="보완"><input type="checkbox" data-issue-reviewed="'+r.id+'" aria-label="보완" '+(r.issuesReviewed?'checked':'')+'><span>보완</span></label>':''}</td></tr>`).join('');
+$('#empty').hidden=!!list.length;$('#selectAll').checked=false;}
+function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function teamHTML(t,r,idx){
+ let d=r?.teams[t.key]||{owner:'',done:false,checks:{},issue:'',date:''},locked=false,lots=lotsOf(r),checks=d.checks||{};
+ let checksHTML=`<div class="checks"><div class="lothead"><span>Lot NO.</span>${t.items.map(x=>`<span>${esc(x)}</span>`).join('')}</div>${lots.map((lot,li)=>`<div class="lotrow"><div class="lotlabel" title="${esc(lot)}">${esc(lot)}</div>${t.items.map((item,i)=>{let value=checks[`${li}_${i}`]??'',ok=value==='이상없음',hasToggle=item!=='기타';return `<div class="checkable-field ${hasToggle?'':'no-check'}"><input class="${hasToggle?'qc-check-input':''}" name="${t.key}_lot_${li}_check_${i}" value="${esc(value)}" ${locked?'disabled':''} aria-label="${esc(lot)} ${esc(item)}" placeholder="직접 입력">${hasToggle?`<button type="button" class="qc-check-toggle ${ok?'checked':''}" aria-pressed="${ok}" aria-label="${esc(item)} 이상없음" title="이상없음">✓</button>`:''}</div>`;}).join('')}</div>`).join('')}</div>`;
+ let ownerHTML=`<div class="fields"><div class="field"><label>담당자</label><input name="${t.key}_owner" value="${esc(d.owner)}" ${locked?'disabled':''} placeholder="담당자 이름"></div></div>`;
+ let locations=Array.isArray(d.locations)&&d.locations.length?d.locations:[{place:'',qty:''}];
+ let locationHTML=t.key==='purchase'? `<div class="location-field"><label class="location-label">입고처별 수량</label><div class="location-box"><div class="location-rows">${locations.map((loc,li)=>`<div class="location-row"><div class="place-options">${['인터팜','YM글로벌','본사'].map(place=>`<button type="button" class="place-btn ${loc.place===place?'active':''}" data-place="${place}">${place}</button>`).join('')}</div><input name="purchase_qty_${li}" type="number" min="0" value="${esc(loc.qty??'')}" ${locked?'disabled':''} placeholder="수량"><button type="button" class="remove-location" aria-label="입고처 삭제" title="입고처 삭제">×</button></div>`).join('')}</div><div class="location-actions"><button type="button" class="add-location" ${locked?'disabled':''}>＋ 입고처 추가</button><span>합계 <span class="location-total">${locations.reduce((sum,x)=>sum+(Number(x.qty)||0),0)}</span>개</span></div></div></div>`:'';
+ let inspection=t.key==='purchase'? `<div class="purchase-layout"><div class="purchase-checks">${ownerHTML}${checksHTML}</div>${locationHTML}</div>`:`${ownerHTML}${checksHTML}`;
+ return `<section class="team"><div class="teamtitle"><h3>${t.name}</h3><label><input type="checkbox" name="${t.key}_done" ${d.done?'checked':''} ${locked?'disabled':''}> 검수 완료</label></div><div class="teambody">${inspection}<div class="teamfoot"><div class="field"><label>보완 요청 사항</label><textarea name="${t.key}_issue" ${locked?'disabled':''}>${esc(d.issue)}</textarea></div><div class="field"><label>팀 메모</label><textarea name="${t.key}_note" ${locked?'disabled':''}>${esc(d.note||'')}</textarea></div></div></div></section>`;
+}
+function openForm(r){editing=r?.id||null;mode=r?'inspect':'register';$('#dialogTitle').textContent=r?'검수 진행 · '+r.product+'':'입고 건 등록';let f=$('#form');f.reset();['product','date','qty','expiry','memo'].forEach(k=>{f.elements[k].value=r?.[k]||'';f.elements[k].disabled=!!r});for(let i=1;i<=5;i++){f.elements['lot'+i].value=lotsOf(r)[i-1]||'';f.elements['lot'+i].disabled=!!r;}$('#teams').innerHTML=r?teamDefs.map((t,i)=>teamHTML(t,r,i)).join(''):'';$('#teams').style.display=r?'block':'none';$('#modal').classList.add('show')}
+async function save(e){
+ if(e)e.preventDefault();
+ const f=$('#form'),old=records.find(x=>x.id===editing),button=$('#saveBtn'),status=$('#saveMessage');
+ const product=f.querySelector('[name=product]').value.trim(),date=f.querySelector('[name=date]').value;
+ status.textContent='';
+ status.style.color='var(--muted)';
+ if(!product||!date){status.textContent='제품명과 입고일을 입력해주세요.';status.style.color='#a83232';return;}
+ let recordToSave;
+ if(mode==='register'){
+  recordToSave={id:newId(),product,date,qty:f.querySelector('[name=qty]').value,lots:Array.from({length:5},(_,i)=>f.elements['lot'+(i+1)].value.trim()).filter(Boolean),expiry:f.querySelector('[name=expiry]').value,memo:f.querySelector('[name=memo]').value,issuesReviewed:false,teams:{}};
+  teamDefs.forEach(t=>recordToSave.teams[t.key]={owner:'',date:'',done:false,checks:{},issue:'',note:''});
+ }else{
+  if(!old){status.textContent='수정할 입고 건을 찾지 못했습니다. 목록을 새로고침한 뒤 다시 열어주세요.';status.style.color='#a83232';return;}
+  recordToSave={...old,teams:{}};
+  teamDefs.forEach(t=>{
+   let checks={};
+   lotsOf(old).forEach((_,li)=>t.items.forEach((__,i)=>checks[`${li}_${i}`]=f.elements[`${t.key}_lot_${li}_check_${i}`].value));
+   recordToSave.teams[t.key]={owner:f.elements[`${t.key}_owner`].value.trim(),date:'',done:f.elements[`${t.key}_done`].checked,checks,locations:t.key==='purchase'?Array.from($('#teams').querySelectorAll('.location-row')).map(row=>({place:row.querySelector('.place-btn.active')?.dataset.place||'',qty:row.querySelector('input[name^="purchase_qty_"]').value})).filter(x=>x.place||x.qty):undefined,issue:f.elements[`${t.key}_issue`].value,note:f.elements[`${t.key}_note`].value};
+  });
+  const issueChanged=teamDefs.some(t=>(old.teams?.[t.key]?.issue||'')!==(recordToSave.teams[t.key].issue||''));
+  recordToSave.issuesReviewed=issueChanged?false:!!old.issuesReviewed;
+ }
+ button.disabled=true;button.textContent='저장 중…';status.textContent='데이터베이스에 저장하고 있습니다.';
+ try{
+  const {error}=await supabaseClient.from('qc_records').upsert({id:recordToSave.id,created_by:currentUser?.id||null,record:recordToSave},{onConflict:'id'});
+  if(error)throw error;
+  $('#modal').classList.remove('show');
+  await loadRecords();
+ }catch(error){
+  console.error('QC record save failed',error);
+  status.textContent='저장 실패: '+(error?.message||'연결 오류')+' — Supabase에서 invitation_access.sql을 실행했는지 확인해주세요.';
+  status.style.color='#a83232';
+ }finally{button.disabled=false;button.textContent='저장';}
+}
+$('#add').addEventListener('click',function(){try{openForm(null)}catch(err){console.error('입고 건 등록 창 오류:',err);alert('등록 창을 여는 중 오류가 발생했습니다. 페이지를 새로 열어주세요.');}});$('#close').onclick=$('#cancel').onclick=()=>$('#modal').classList.remove('show');$('#saveBtn').addEventListener('click',()=>save());$('#form').addEventListener('input',e=>{
+ if(!e.target.matches('[name="date"],[name="expiry"]'))return;
+ const input=e.target, raw=input.value, caret=input.selectionStart??raw.length;
+ const digits=raw.replace(/\D/g,'').slice(0,8);
+ const digitsBefore=raw.slice(0,caret).replace(/\D/g,'').length;
+ const formatted=digits.length>6?digits.slice(0,4)+'.'+digits.slice(4,6)+'.'+digits.slice(6):digits.length>4?digits.slice(0,4)+'.'+digits.slice(4):digits;
+ input.value=formatted;
+ let next=0,seen=0;
+ while(next<formatted.length&&seen<digitsBefore){if(/\d/.test(formatted[next]))seen++;next++;}
+ if(digitsBefore>=4&&formatted[next]==='.')next++;
+ input.setSelectionRange(next,next);
+});
+$('#form').addEventListener('submit',e=>e.preventDefault());$('#form').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName!=='TEXTAREA'){e.preventDefault();}});['search','from','to'].forEach(id=>$('#'+id).addEventListener('input',render));$('#clear').onclick=()=>{$('#search').value=$('#from').value=$('#to').value='';statFilter='all';render()};
+$('#teams').addEventListener('click',e=>{let remove=e.target.closest('.remove-location');if(remove){let box=remove.closest('.location-box'),rows=box.querySelector('.location-rows');remove.closest('.location-row').remove();rows.querySelectorAll('.location-row input[name^="purchase_qty_"]').forEach((input,index)=>input.name='purchase_qty_'+index);let sum=[...rows.querySelectorAll('input[name^="purchase_qty_"]')].reduce((n,input)=>n+(Number(input.value)||0),0);box.querySelector('.location-total').textContent=sum;return;}let qc=e.target.closest('.qc-check-toggle');if(qc){let input=qc.parentElement.querySelector('.qc-check-input'),checked=qc.getAttribute('aria-pressed')!=='true';input.value=checked?'이상없음':'';qc.setAttribute('aria-pressed',String(checked));qc.classList.toggle('checked',checked);return;}let pb=e.target.closest('.place-btn');if(pb){pb.parentElement.querySelectorAll('.place-btn').forEach(b=>b.classList.toggle('active',b===pb));return;}if(e.target.closest('.add-location')){let box=e.target.closest('.location-box'),rows=box.querySelector('.location-rows'),n=rows.querySelectorAll('.location-row').length;let row=document.createElement('div');row.className='location-row';row.innerHTML=`<div class="place-options">${['인터팜','YM글로벌','본사'].map(place=>`<button type="button" class="place-btn" data-place="${place}">${place}</button>`).join('')}</div><input name="purchase_qty_${n}" type="number" min="0" placeholder="수량"><button type="button" class="remove-location" aria-label="입고처 삭제" title="입고처 삭제">×</button>`;rows.appendChild(row);}});$('#teams').addEventListener('input',e=>{if(e.target.matches('.qc-check-input')){let button=e.target.parentElement.querySelector('.qc-check-toggle'),checked=e.target.value==='이상없음';button.setAttribute('aria-pressed',String(checked));button.classList.toggle('checked',checked);}if(e.target.matches('input[name^="purchase_qty_"]')){let box=e.target.closest('.location-box'),sum=[...box.querySelectorAll('input[name^="purchase_qty_"]')].reduce((n,x)=>n+(Number(x.value)||0),0);box.querySelector('.location-total').textContent=sum;}});
+// Excel workbook export: creates a real .xlsx file in the browser without a server.
+function xEsc(v){return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;')}
+function colName(n){let s='';while(n){let r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26)}return s}
+function crc32(bytes){let c=~0;for(let i=0;i<bytes.length;i++){c^=bytes[i];for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xEDB88320:0)}return (~c)>>>0}
+function u16(n){return [n&255,(n>>>8)&255]} function u32(n){return [n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255]}
+function zipStore(files){const enc=new TextEncoder(),parts=[],central=[];let offset=0;for(const f of files){const name=enc.encode(f.name),data=enc.encode(f.data),crc=crc32(data);const local=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0),...name,...data]);parts.push(local);const cd=new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(offset),...name]);central.push(cd);offset+=local.length;}const centralSize=central.reduce((a,b)=>a+b.length,0),end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(centralSize),...u32(offset),...u16(0)]);return new Blob([...parts,...central,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+function buildReportSheet(r){
+ const rows=[],merges=[];let row=0;const add=(cells,ms=[])=>{row++;rows.push({n:row,cells});ms.forEach(x=>merges.push(x));};
+ const c=(v,st=4)=>({v:v==null?'':String(v),s:st});
+ const merge=(a,b)=>`${a}${row}:${b}${row}`;
+ // Header and approval stamps, matching the supplied one-page form.
+ add({1:c('검수보고서',1),5:c('디자인팀',3),7:c('상품개발팀',3),9:c('구매팀',3),11:c('제조판매관리자',3)},['A1:D2','E1:F1','G1:H1','I1:J1','K1:L1']);
+ add({5:c('㊞',8),7:c('㊞',8),9:c('㊞',8),11:c('㊞',8)},['E2:F2','G2:H2','I2:J2','K2:L2']);
+ add({1:c('제품명',3),3:c('입고일',3),5:c('입고수량',3),7:c('Lot NO.',3),10:c('사용기한',3)},['A3:B3','C3:D3','E3:F3','G3:I3','J3:L3']);
+ add({1:c(r.product,5),3:c(r.date,5),5:c(r.qty||'',5),7:c(lotsOf(r).join('\n'),5),10:c(r.expiry||'',5)},['A4:B4','C4:D4','E4:F4','G4:I4','J4:L4']);
+ const section=(t)=>{const d=r.teams?.[t.key]||{};const lots=lotsOf(r),teamLabel=t.key==='purchase'?'구매팀':t.name;
+   if(t.key==='development'){
+    let h=row+1;add({1:c(teamLabel,2),3:c('Lot NO.',3),4:c('전성분',3),6:c('주의사항 문구',3),8:c('내용물',3),10:c('기타',3)},[`A${h}:B${h}`,`D${h}:E${h}`,`F${h}:G${h}`,`H${h}:I${h}`,`J${h}:L${h}`]);
+    if(lots.length){lots.forEach((lot,i)=>add({1:c('Lot No.',4),3:c(lot,4),4:c((d.checks||{})[`${i}_0`]||'',5),6:c((d.checks||{})[`${i}_1`]||'',5),8:c((d.checks||{})[`${i}_2`]||'',5),10:c((d.checks||{})[`${i}_3`]||'',5)},['A'+row+':B'+row,'D'+row+':E'+row,'F'+row+':G'+row,'H'+row+':I'+row,'J'+row+':L'+row]));}
+    else add({1:c('Lot NO. 없음',4)},['A'+row+':B'+row,'C'+row+':L'+row]);
+   } else if(t.key==='design'){
+    let h=row+1;add({1:c(teamLabel,2),3:c('Lot NO.',3),4:c('색감',3),6:c('핀트',3),8:c('시안 위치',3),10:c('바코드',3),12:c('기타',3)},[`A${h}:B${h}`,`D${h}:E${h}`,`F${h}:G${h}`,`H${h}:I${h}`,`J${h}:K${h}`]);
+    if(lots.length){lots.forEach((lot,i)=>add({1:c('Lot No.',4),3:c(lot,4),4:c((d.checks||{})[`${i}_0`]||'',5),6:c((d.checks||{})[`${i}_1`]||'',5),8:c((d.checks||{})[`${i}_2`]||'',5),10:c((d.checks||{})[`${i}_3`]||'',5),12:c((d.checks||{})[`${i}_4`]||'',5)},['A'+row+':B'+row,'D'+row+':E'+row,'F'+row+':G'+row,'H'+row+':I'+row,'J'+row+':K'+row]));}
+    else add({1:c('Lot NO. 없음',4)},['A'+row+':B'+row,'C'+row+':L'+row]);
+   } else {
+    let h=row+1;add({1:c(teamLabel,2),3:c('Lot NO.',3),4:c('부자재 이상 유무',3),6:c('임가공 이상 유무',3),8:c('재활용 표기',3),10:c('입고처',3),12:c('수량',3)},[`A${h}:B${h}`,`D${h}:E${h}`,`F${h}:G${h}`,`H${h}:I${h}`,`J${h}:K${h}`]);
+    const locs=Array.isArray(d.locations)?d.locations:[],n=Math.max(lots.length,locs.length,1);let total=0;
+    for(let i=0;i<n;i++){let loc=locs[i]||{},q=Number(loc.qty)||0;total+=q;add({1:c(lots[i]?'Lot No.':'',4),3:c(lots[i]||'',4),4:c((d.checks||{})[`${i}_0`]||'',5),6:c((d.checks||{})[`${i}_1`]||'',5),8:c((d.checks||{})[`${i}_2`]||'',5),10:c(loc.place||'',4),12:c(loc.qty||'',4)},['A'+row+':B'+row,'D'+row+':E'+row,'F'+row+':G'+row,'H'+row+':I'+row,'J'+row+':K'+row]);}
+    add({9:c('합계',7),11:c(total,7)},['I'+row+':J'+row]);
+   }
+   add({1:c('보완 요청 사항',3),4:c(d.issue||'',5)},['A'+row+':C'+row,'D'+row+':L'+row]);
+ };
+ section(teamDefs[1]);section(teamDefs[2]);section(teamDefs[0]);
+ add({1:c('위와 같이 입고 관리품에 대한 검수 결과를 평가합니다.',5)},['A'+row+':L'+row]);
+ add({9:c('검수일',3),11:c(new Date().toISOString().slice(0,10),5)},['I'+row+':J'+row,'K'+row+':L'+row]);
+ add({9:c('최종 검수자',3),11:c('',5)},['I'+row+':J'+row,'K'+row+':L'+row]);
+ const maxRow=row;const xmlRows=rows.map(rr=>{let cells=Object.entries(rr.cells).map(([col,v])=>{let ref=colName(Number(col))+rr.n;return `<c r="${ref}" s="${v.s}" t="inlineStr"><is><t xml:space="preserve">${xEsc(v.v)}</t></is></c>`}).join('');return `<row r="${rr.n}" ht="${rr.n===1||rr.n===2?25:rr.n===4?42:24}" customHeight="1">${cells}</row>`}).join('');
+ const mergeXml=merges.length?`<mergeCells count="${merges.length}">${merges.map(x=>`<mergeCell ref="${x}"/>`).join('')}</mergeCells>`:'';
+ return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:L${maxRow}"/><sheetViews><sheetView workbookViewId="0"/></sheetViews><cols><col min="1" max="2" width="12" customWidth="1"/><col min="3" max="12" width="12" customWidth="1"/></cols><sheetData>${xmlRows}</sheetData>${mergeXml}<pageMargins left="0.22" right="0.22" top="0.28" bottom="0.28" header="0.1" footer="0.1"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="1"/><pageSetUpPr fitToPage="1"/></worksheet>`;
+}
+function reportStyles(){return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="4"><font><sz val="9"/><name val="맑은 고딕"/></font><font><b/><sz val="22"/><name val="맑은 고딕"/></font><font><b/><sz val="10"/><name val="맑은 고딕"/></font><font><b/><sz val="9"/><color rgb="FFB00000"/><name val="맑은 고딕"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8E8E8"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDE7F2"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF222222"/></left><right style="thin"><color rgb="FF222222"/></right><top style="thin"><color rgb="FF222222"/></top><bottom style="thin"><color rgb="FF222222"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="9"><xf numFmtId="0" fontId="0" fillId="0" borderId="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="3" borderId="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="2" borderId="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="3" borderId="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="3" borderId="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="3" fillId="0" borderId="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`}
+function renderInspectionPage(r){
+ const W=1240,H=1754,M=70,TW=W-2*M,src=document.createElement('canvas');
+ src.width=W;src.height=3200;
+ const c=src.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,W,H);
+ c.textBaseline='middle';c.strokeStyle='#222';c.lineWidth=1.5;
+ function cell(x,y,w,h,text,opt){
+  opt=opt||{};c.fillStyle=opt.fill||'#fff';c.fillRect(x,y,w,h);c.strokeStyle=opt.stroke||'#222';c.lineWidth=opt.lineWidth||1.5;c.strokeRect(x,y,w,h);
+  const size=opt.size||21,weight=opt.bold?'700':'400',align=opt.align||'center',pad=opt.pad||10;
+  c.font=weight+' '+size+'px "Malgun Gothic","맑은 고딕",Arial,sans-serif';c.fillStyle=opt.color||'#111';c.textAlign=align;
+  const maxW=w-pad*2,maxLines=Math.max(1,Math.floor((h-12)/(size*1.25))),lines=[];
+  String(text==null?'':text).split('\n').forEach(part=>{let line='';for(const ch of part){if(line&&c.measureText(line+ch).width>maxW){lines.push(line);line=ch;}else line+=ch;}lines.push(line);});
+  const visible=lines.slice(0,maxLines),lineH=size*1.22,start=y+h/2-(visible.length-1)*lineH/2;
+  visible.forEach((line,i)=>c.fillText(line,align==='left'?x+pad:x+w/2,start+i*lineH,maxW));
+ }
+ let y=95;
+ const topH=145,titleW=405,approvalW=(TW-titleW)/4,roles=['디자인팀','상품개발팀','구매팀','제조판매관리자'],seals=[r.teams?.design?.owner||'',r.teams?.development?.owner||'',r.teams?.purchase?.owner||'','제조판매관리'];
+ c.font='47px "Malgun Gothic","맑은 고딕",Arial,sans-serif';c.fillStyle='#111';c.textAlign='center';c.fillText('검수보고서',M+titleW/2,y+topH/2);
+ roles.forEach((role,i)=>{let x=M+titleW+i*approvalW,cx=x+approvalW/2,cy=y+43+(topH-43)/2;cell(x,y,approvalW,43,role,{size:17,bold:true,fill:'#f3f3f3'});cell(x,y+43,approvalW,topH-43,'',{});
+  c.beginPath();c.ellipse(cx,cy,21,33,0,0,Math.PI*2);c.strokeStyle='#c90000';c.lineWidth=3.3;c.stroke();
+  const chars=Array.from(String(seals[i]||'').replace(/\s/g,'')),fontSize=Math.min(15,Math.floor(55/Math.max(chars.length,1))),step=fontSize;c.font='700 '+fontSize+'px "휴먼옛체","Human Old Style","Malgun Gothic","맑은 고딕",serif';c.fillStyle='#c90000';c.textAlign='center';
+  chars.forEach((ch,j)=>c.fillText(ch,cx,cy+(j-(chars.length-1)/2)*step));
+ });
+ y+=topH+42;
+ const summaryHeads=['제품명','입고일','입고수량','Lot NO.','사용기한'],summaryVals=[r.product,r.date,r.qty,lotsOf(r).join('\n'),r.expiry];
+ const widths=[310,150,140,280,TW-880];let sx=M;
+ summaryHeads.forEach((v,i)=>{cell(sx,y,widths[i],38,v,{size:18,bold:true,fill:'#e8e8e8'});sx+=widths[i];});
+ y+=38;sx=M;
+ summaryVals.forEach((v,i)=>{cell(sx,y,widths[i],65,v,{size:19});sx+=widths[i];});
+ y+=65+42;
+ const lotList=lotsOf(r),sectionGap=42;
+ function section(title,heads,rows,issue,total){
+  const headH=48,rowH=50,issueH=72,leftW=205,labelW=82,lotW=leftW-labelW,fieldW=(TW-leftW)/heads.length;
+  cell(M,y,leftW,headH,title,{size:19,bold:true,fill:'#e8e8e8'});
+  heads.forEach((h,i)=>cell(M+leftW+i*fieldW,y,fieldW,headH,h,{size:17,bold:true,fill:'#e8e8e8'}));
+  y+=headH;
+  if(!rows.length)rows=[{lot:'',values:[]}];
+  cell(M,y,labelW,rowH*rows.length,'Lot No.',{size:18});
+  rows.forEach((row,ri)=>{const yy=y+ri*rowH;cell(M+labelW,yy,lotW,rowH,row.lot||'',{size:17});
+   row.values.forEach((v,i)=>cell(M+leftW+i*fieldW,yy,fieldW,rowH,v||'',{size:17}));
+  });
+  y+=rowH*rows.length;
+  if(total!==null&&total!==undefined){
+   const locStart=M+leftW+3*fieldW;cell(M,y,locStart-M,38,'',{});
+   cell(locStart,y,fieldW,38,'합계',{size:18,bold:true,fill:'#e8e8e8'});
+   cell(locStart+fieldW,y,fieldW,38,total,{size:18,bold:true,fill:'#e8e8e8'});y+=38;
+  }
+  cell(M,y,leftW,issueH,'보완 요청 사항',{size:18,bold:true,fill:'#e8e8e8'});
+  cell(M+leftW,y,TW-leftW,issueH,issue||'',{size:17,align:'left',pad:14});y+=issueH;
+ }
+ const dev=r.teams?.development||{},devChecks=dev.checks||{};
+ section('상품개발팀',['전성분','주의사항 문구','내용물','기타'],lotList.map((lot,i)=>({lot,values:[devChecks[i+'_0'],devChecks[i+'_1'],devChecks[i+'_2'],devChecks[i+'_3']]})),dev.issue);
+ y+=sectionGap;
+ const design=r.teams?.design||{},designChecks=design.checks||{};
+ section('디자인팀',['색감','핀트','시안 위치','바코드','기타'],lotList.map((lot,i)=>({lot,values:[designChecks[i+'_0'],designChecks[i+'_1'],designChecks[i+'_2'],designChecks[i+'_3'],designChecks[i+'_4']]})),design.issue);
+ y+=sectionGap;
+ const sales=r.teams?.purchase||{},salesChecks=sales.checks||{},locs=Array.isArray(sales.locations)?sales.locations:[],n=Math.max(lotList.length,locs.length,1);
+ let total=0;
+ const salesRows=Array.from({length:n},(_,i)=>{const loc=locs[i]||{},qty=Number(loc.qty)||0;total+=qty;return {lot:lotList[i]||'',values:[salesChecks[i+'_0'],salesChecks[i+'_1'],salesChecks[i+'_2'],loc.place||'',loc.qty||'']};});
+ section('구매팀',['부자재 이상 유무','임가공 이상 유무','재활용 표기','입고처','수량'],salesRows,sales.issue,total);
+ y+=50;
+ c.fillStyle='#111';c.font='18px "Malgun Gothic","맑은 고딕",Arial,sans-serif';c.textAlign='center';c.fillText('위와 같이 입고 관리품에 대한 검수 결과를 평가합니다.',W/2,y+25);y+=85;
+ const now=new Date(),date=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+ c.font='17px "Malgun Gothic","맑은 고딕",Arial,sans-serif';c.fillText(date,W/2,y+25);y+=92;
+ const finalReviewer=sales.owner||'',reviewY=y+42,reviewX=M+TW-455,stampCx=M+TW-38;
+ c.textAlign='left';c.font='17px "Malgun Gothic","맑은 고딕",Arial,sans-serif';c.fillText('최종 검수자:',reviewX,reviewY);c.fillText(finalReviewer,reviewX+175,reviewY);
+ c.beginPath();c.ellipse(stampCx,reviewY,16.5,27.5,0,0,Math.PI*2);c.strokeStyle='#c90000';c.lineWidth=3.3;c.stroke();
+ const reviewerChars=Array.from(String(finalReviewer).replace(/\s/g,'')),reviewerFont=Math.min(14,Math.floor(46/Math.max(reviewerChars.length,1)));c.font='700 '+reviewerFont+'px "휴먼옛체","Human Old Style","Malgun Gothic","맑은 고딕",serif';c.fillStyle='#c90000';c.textAlign='center';reviewerChars.forEach((ch,j)=>c.fillText(ch,stampCx,reviewY+(j-(reviewerChars.length-1)/2)*reviewerFont));
+ y+=90;
+ const final=document.createElement('canvas');final.width=W;final.height=H;const fc=final.getContext('2d');fc.fillStyle='#fff';fc.fillRect(0,0,W,H);
+ const contentBottom=y,available=H-120;fc.drawImage(src,0,0,W,contentBottom,0,0,W,available);
+ return final.toDataURL('image/jpeg',0.93);
+}
+function downloadReportsPdf(reports){
+ const enc=new TextEncoder(),jpegPages=reports.map(renderInspectionPage),objects=[];
+ objects[1]=enc.encode('<< /Type /Catalog /Pages 2 0 R >>');
+ const kids=jpegPages.map((_,i)=>(3+i*3)+' 0 R').join(' ');
+ objects[2]=enc.encode('<< /Type /Pages /Kids ['+kids+'] /Count '+jpegPages.length+' >>');
+ jpegPages.forEach((dataUrl,i)=>{
+  const pageId=3+i*3,contentId=pageId+1,imageId=pageId+2,binary=atob(dataUrl.split(',')[1]),image=new Uint8Array(binary.length);
+  for(let j=0;j<binary.length;j++)image[j]=binary.charCodeAt(j);
+  objects[pageId]=enc.encode('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 '+imageId+' 0 R >> >> /Contents '+contentId+' 0 R >>');
+  const stream='q\n595.28 0 0 841.89 0 0 cm\n/Im0 Do\nQ';
+  objects[contentId]=enc.encode('<< /Length '+enc.encode(stream).length+' >>\nstream\n'+stream+'\nendstream');
+  const before=enc.encode('<< /Type /XObject /Subtype /Image /Width 1240 /Height 1754 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+image.length+' >>\nstream\n');
+  const after=enc.encode('\nendstream');
+  const joined=new Uint8Array(before.length+image.length+after.length);joined.set(before);joined.set(image,before.length);joined.set(after,before.length+image.length);objects[imageId]=joined;
+ });
+ const chunks=[],offsets=[0];let length=0;
+ function append(bytes){chunks.push(bytes);length+=bytes.length;}
+ append(new Uint8Array([37,80,68,70,45,49,46,52,10,37,226,227,207,211,10]));
+ for(let id=1;id<objects.length;id++){offsets[id]=length;append(enc.encode(id+' 0 obj\n'));append(objects[id]);append(enc.encode('\nendobj\n'));}
+ const xref=length,size=objects.length;
+ let table='xref\n0 '+size+'\n0000000000 65535 f \n';
+ for(let id=1;id<size;id++)table+=String(offsets[id]).padStart(10,'0')+' 00000 n \n';
+ table+='trailer\n<< /Size '+size+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';
+ append(enc.encode(table));
+ const blob=new Blob(chunks,{type:'application/pdf'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ const safeName=r=>String(r.product||'관리품').replace(/[\\\\/:*?"<>|]/g,'_');
+ a.href=url;a.download=reports.length===1?'검수보고서_'+safeName(reports[0])+'_'+String(reports[0].date||'')+'.pdf':'검수보고서_선택'+reports.length+'건.pdf';
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+function downloadReportPdf(r){downloadReportsPdf([r]);}
+function downloadReportsXlsx(reports){
+ const files=[{name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${reports.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`},{name:'_rels/.rels',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},{name:'xl/workbook.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${reports.map((r,i)=>`<sheet name="${xEsc((r.product||'검수보고서').replace(/[\\/?*\[\]:]/g,' ').slice(0,25)||'검수보고서')}_${i+1}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`},{name:'xl/_rels/workbook.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${reports.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${reports.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},{name:'xl/styles.xml',data:reportStyles()}];
+ reports.forEach((r,i)=>files.push({name:`xl/worksheets/sheet${i+1}.xml`,data:buildReportSheet(r)}));
+ const blob=zipStore(files),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=reports.length===1?`검수보고서_${(reports[0].product||'관리품').replace(/[\\/:*?"<>|]/g,'_')}_${reports[0].date||''}.xlsx`:`검수보고서_선택${reports.length}건.xlsx`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2500);
+}
+function downloadReportXlsx(r){downloadReportsXlsx([r]);}
+
+document.querySelectorAll('.stat').forEach(el=>el.addEventListener('click',()=>{statFilter=el.dataset.stat;render()}));
+$('#selectAll').addEventListener('change',e=>document.querySelectorAll('.row-select').forEach(c=>c.checked=e.target.checked));
+$('#downloadSelected').addEventListener('click',()=>{let ids=[...document.querySelectorAll('.row-select:checked')].map(c=>c.value),chosen=records.filter(r=>ids.includes(r.id));if(!chosen.length){alert('다운로드할 입고 건을 선택해주세요.');return;}let incomplete=chosen.filter(r=>stage(r)!=='검수 완료');if(incomplete.length){alert('선택한 항목 중 검수 완료되지 않은 입고 건이 '+incomplete.length+'건 있습니다. 검수 완료된 건만 선택해주세요.');return;}downloadReportsPdf(chosen);});
+
+$('#rows').addEventListener('change',async e=>{const checkbox=e.target.closest('[data-issue-reviewed]');if(!checkbox)return;const record=records.find(r=>r.id===checkbox.dataset.issueReviewed);if(!record)return;const reviewed=checkbox.checked,updated={...record,issuesReviewed:reviewed};checkbox.disabled=true;const {error}=await supabaseClient.from('qc_records').update({record:updated}).eq('id',record.id);if(error){checkbox.checked=!reviewed;checkbox.disabled=false;alert('보완 요청 확인 상태를 저장하지 못했습니다: '+error.message);return;}const index=records.findIndex(r=>r.id===record.id);if(index>=0)records[index]=updated;render();});
+$('#rows').onclick=e=>{let dl=e.target.closest('[data-download]');if(dl){let r=records.find(x=>x.id===dl.dataset.download);if(r&&stage(r)==='검수 완료')downloadReportPdf(r);return;}let del=e.target.closest('[data-delete]');if(del){deleteTarget=del.dataset.delete;let r=records.find(x=>x.id===deleteTarget);$('#deleteMessage').textContent=`"${r?.product||'선택한 입고 건'}"을 삭제할까요?`;$('#deleteModal').classList.add('show');return;}let b=e.target.closest('[data-edit]');if(b)openForm(records.find(r=>r.id===b.dataset.edit))};$('#deleteCancel').onclick=()=>{$('#deleteModal').classList.remove('show');deleteTarget=null};$('#deleteConfirm').onclick=async()=>{if(!deleteTarget)return;const {error}=await supabaseClient.from('qc_records').delete().eq('id',deleteTarget);if(error){$('#deleteMessage').textContent='삭제 내용을 저장하지 못했습니다. 다시 시도해주세요.';return;}$('#deleteModal').classList.remove('show');deleteTarget=null;await loadRecords();};
+</script></body></html>
