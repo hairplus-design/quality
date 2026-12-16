@@ -13,10 +13,10 @@
 <section class="toolbar"><input id="search" type="search" placeholder="제품명, Lot NO., 담당자 검색"><label class="muted">입고일</label><input id="from" type="date" aria-label="입고일 시작"><span class="muted">~</span><input id="to" type="date" aria-label="입고일 종료"><button id="downloadSelected" type="button">다운로드</button><button id="clear">초기화</button></section>
 <section class="panel"><div class="panelhead"><h2>입고 건 목록 <span class="muted small" id="count"></span></h2></div><div class="tablewrap"><table><thead><tr><th><input id="selectAll" type="checkbox" aria-label="전체 선택"></th><th>입고일</th><th>제품명</th><th>Lot NO.</th><th>입고수량</th><th>구매팀</th><th>상품개발팀</th><th>디자인팀</th><th>진행 상태</th><th>관리</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty" hidden>검색 조건에 맞는 입고 건이 없습니다.</div></div></section>
 </main>
-<div class="modal" id="passwordModal"><div class="dialog" style="max-width:440px"><div class="dialoghead"><h2>비밀번호 설정</h2></div><form id="passwordSetupForm"><div class="content"><p>로그인에 사용할 새 비밀번호를 입력하세요.</p><input id="newPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="새 비밀번호 (8자 이상)" style="width:100%;margin:6px 0;padding:10px"><input id="confirmPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="새 비밀번호 확인" style="width:100%;margin:6px 0;padding:10px"><div id="passwordMessage" role="status" class="muted small"></div></div><div class="actions"><button id="cancelPasswordSetup" type="button">나중에</button><button class="primary" type="submit">비밀번호 설정</button></div></form></div></div>
-<div class="modal" id="membersModal"><div class="dialog" style="max-width:650px"><div class="dialoghead"><h2>가입 신청 승인</h2><button id="closeMembers" type="button">닫기 ✕</button></div><div class="content"><p class="muted small">승인한 사용자만 공용 검수 기록을 조회하고 수정할 수 있습니다.</p><div id="membersList">불러오는 중...</div></div></div></div>
-<div class="modal" id="deleteModal"><div class="dialog" style="max-width:440px"><div class="dialoghead"><h2>입고 건 삭제</h2></div><div class="content"><p id="deleteMessage">이 입고 건을 삭제할까요?</p><p class="muted small">삭제하면 해당 입고 건과 모든 팀의 검수 기록이 함께 삭제됩니다.</p></div><div class="actions"><button type="button" id="deleteCancel">취소</button><button type="button" class="primary" id="deleteConfirm" style="background:#a83232;border-color:#a83232">삭제하기</button></div></div></div>
-<div class="modal" id="modal"><div class="dialog"><div class="dialoghead"><h2 id="dialogTitle">입고 건 등록</h2><button id="close">닫기 ✕</button></div><form id="form" autocomplete="off"><div class="content"><div class="fields register-fields">
+<div class="modal" id="passwordModal"><div class="dialog" style="max-width:440px"><div class="dialoghead"><h2>비밀번호 설정</h2></div><form id="passwordSetupForm"><div class="content"><p>로그인에 사용할 새 비밀번호를 입력하세요.</p><input id="newPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="새 비밀번호 (8자 이상)" style="width:100%;margin:6px 0;padding:10px"><input id="confirmPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="새 비밀번호 확인" style="width:100%;margin:6px 0;padding:10px"><div id="passwordMessage" role="status" class="muted small"></div></div><div class="actions"><button id="cancelPasswordSetup" data-dismiss-modal type="button">나중에</button><button class="primary" type="submit">비밀번호 설정</button></div></form></div></div>
+<div class="modal" id="membersModal"><div class="dialog" style="max-width:650px"><div class="dialoghead"><h2>가입 신청 승인</h2><button id="closeMembers" data-dismiss-modal type="button">닫기 ✕</button></div><div class="content"><p class="muted small">승인한 사용자만 공용 검수 기록을 조회하고 수정할 수 있습니다.</p><div id="membersList">불러오는 중...</div></div></div></div>
+<div class="modal" id="deleteModal"><div class="dialog" style="max-width:440px"><div class="dialoghead"><h2>입고 건 삭제</h2></div><div class="content"><p id="deleteMessage">이 입고 건을 삭제할까요?</p><p class="muted small">삭제하면 해당 입고 건과 모든 팀의 검수 기록이 함께 삭제됩니다.</p></div><div class="actions"><button type="button" id="deleteCancel" data-dismiss-modal>취소</button><button type="button" class="primary" id="deleteConfirm" style="background:#a83232;border-color:#a83232">삭제하기</button></div></div></div>
+<div class="modal" id="modal"><div class="dialog"><div class="dialoghead"><h2 id="dialogTitle">입고 건 등록</h2><button id="close" data-dismiss-modal>닫기 ✕</button></div><form id="form" autocomplete="off"><div class="content"><div class="fields register-fields">
 <div class="field span2"><label>제품명 *</label><input name="product" required placeholder="제품명 / 기획세트명"></div>
 <div class="field span2"><label>입고일 *</label><input name="date" type="text" required placeholder="예: 2026.12.11"></div>
 <div class="field span2"><label>사용기한</label><input name="expiry" type="text" placeholder="예: 2028.12.10"></div>
@@ -166,6 +166,14 @@ async function startAuth(){
   }
  });
 }
+document.addEventListener('keydown',event=>{
+ if(event.key!=='Escape'||event.defaultPrevented||event.isComposing||event.repeat)return;
+ const dialogs=document.querySelectorAll('.modal.show');
+ const dismiss=dialogs[dialogs.length-1]?.querySelector('[data-dismiss-modal]');
+ if(!dismiss)return;
+ event.preventDefault();
+ dismiss.click();
+});
 queueMicrotask(startAuth);
 const teamDefs=[
  {key:'purchase',name:'구매팀',items:['부자재 이상 유무','임가공 이상 유무','재활용 표기']},
