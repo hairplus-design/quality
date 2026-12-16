@@ -185,17 +185,23 @@ const teamDefs=[
  {key:'development',name:'상품개발팀',items:['전성분','주의사항 문구','내용물','기타']},
  {key:'design',name:'디자인팀',items:['색감','핀트','시안 위치','바코드','기타']}
 ];
+const recordVersions=new Map();
+let editingVersion=null;
 let records=[]; let editing=null, mode='register', deleteTarget=null;
 async function loadRecords(){
- const {data,error}=await supabaseClient.from('qc_records').select('id,record').order('created_at',{ascending:false});
+ const {data,error}=await supabaseClient.from('qc_records').select('id,record,updated_at').order('created_at',{ascending:false});
  if(error){alert('검수 데이터를 불러오지 못했습니다. Supabase 테이블 설정과 로그인을 확인해주세요. ('+error.message+')');return false;}
- records=(data||[]).map(row=>row.record);
+ recordVersions.clear();
+ records=(data||[]).map(row=>{
+  recordVersions.set(row.id,row.updated_at);
+  return row.record;
+ });
  let legacy=[];try{legacy=JSON.parse(localStorage.getItem('qc_records_v1')||'[]')||[]}catch(_){}
  if(!data?.length&&legacy.length){
   const rows=legacy.map(record=>({id:record.id,created_by:currentUser?.id||null,record}));
   const migrated=await supabaseClient.from('qc_records').upsert(rows,{onConflict:'id'});
   if(migrated.error){alert('기존 브라우저 기록을 옮기지 못했습니다: '+migrated.error.message);records=legacy;return false;}
-  localStorage.removeItem('qc_records_v1');records=legacy;
+  localStorage.removeItem('qc_records_v1');return loadRecords();
  }
  render();return true;
 }
@@ -236,7 +242,7 @@ function render(){let q=$('#search').value.trim().toLowerCase(),from=$('#from').
 let list=records.filter(r=>(!q||[r.product,...lotsOf(r),...teamDefs.map(t=>r.teams?.[t.key]?.owner||'')].join(' ').toLowerCase().includes(q))&&(!from||String(r.date||'').replace(/\D/g,'')>=from.replace(/\D/g,''))&&(!to||String(r.date||'').replace(/\D/g,'')<=to.replace(/\D/g,''))&&(statFilter==='all'||(statFilter==='pending'&&stage(r)==='검수 전')||(statFilter==='done'&&stage(r)==='검수 완료')||(statFilter==='issue'&&hasUnreviewedIssue(r)))).sort(compareReceiptDates);
 $('#total').textContent=records.length;$('#progress').textContent=records.filter(r=>stage(r)==='검수 전').length;$('#complete').textContent=records.filter(r=>stage(r)==='검수 완료').length;$('#issues').textContent=records.filter(hasUnreviewedIssue).length;$('#count').textContent=`(${list.length}건)`;
 document.querySelectorAll('.stat').forEach(el=>el.classList.toggle('selected',el.dataset.stat===statFilter));
-$('#rows').innerHTML=list.map(r=>`<tr><td><input type="checkbox" class="row-select" value="${r.id}" aria-label="${esc(r.product)} 선택"></td><td data-edit="${esc(r.id)}">${esc(r.date||'—')}</td><td data-edit="${esc(r.id)}" class="name">${esc(r.product)}</td><td data-edit="${esc(r.id)}">${esc(lotsOf(r).join(', ')||'—')}</td><td data-edit="${esc(r.id)}">${esc(r.qty||'—')}</td>${teamDefs.map(t=>`<td>${pill(r.teams?.[t.key]?.done,false)}</td>`).join('')}<td><span class="pill ${stage(r)==='검수 완료'?'done':'wait'}">${stage(r)}</span></td><td><button data-edit="${r.id}" type="button">열기</button> <button data-delete="${r.id}" class="delete-btn" type="button">삭제</button> <button data-download="${r.id}" class="row-download ${stage(r)==='검수 완료'?'ready':''}" type="button" aria-label="PDF 다운로드" title="${stage(r)==='검수 완료'?'PDF 다운로드':'검수 완료 후 다운로드 가능'}" ${stage(r)==='검수 완료'?'':'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v3h14v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>${hasIssue(r)?'<label class="issue-ack" title="보완"><input type="checkbox" data-issue-reviewed="'+r.id+'" aria-label="보완" '+(r.issuesReviewed?'checked':'')+'><span>보완</span></label>':''}</td></tr>`).join('');
+$('#rows').innerHTML=list.map(r=>`<tr><td><input type="checkbox" class="row-select" value="${r.id}" aria-label="${esc(r.product)} 선택"></td><td data-edit="${esc(r.id)}">${esc(r.date||'—')}</td><td data-edit="${esc(r.id)}" class="name">${esc(r.product)}</td><td data-edit="${esc(r.id)}">${esc(lotsOf(r).join(', ')||'—')}</td><td data-edit="${esc(r.id)}">${esc(r.qty||'—')}</td>${teamDefs.map(t=>`<td>${pill(r.teams?.[t.key]?.done,false)}</td>`).join('')}<td><span class="pill ${stage(r)==='검수 완료'?'done':'wait'}">${stage(r)}</span></td><td><button data-registration="${esc(r.id)}" type="button">수정</button> <button data-delete="${r.id}" class="delete-btn" type="button">삭제</button> <button data-download="${r.id}" class="row-download ${stage(r)==='검수 완료'?'ready':''}" type="button" aria-label="PDF 다운로드" title="${stage(r)==='검수 완료'?'PDF 다운로드':'검수 완료 후 다운로드 가능'}" ${stage(r)==='검수 완료'?'':'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v3h14v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>${hasIssue(r)?'<label class="issue-ack" title="보완"><input type="checkbox" data-issue-reviewed="'+r.id+'" aria-label="보완" '+(r.issuesReviewed?'checked':'')+'><span>보완</span></label>':''}</td></tr>`).join('');
 $('#empty').hidden=!!list.length;$('#selectAll').checked=false;}
 function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function teamHTML(t,r,idx){
@@ -248,7 +254,63 @@ function teamHTML(t,r,idx){
  let inspection=t.key==='purchase'? `<div class="purchase-layout"><div class="purchase-checks">${ownerHTML}${checksHTML}</div>${locationHTML}</div>`:`${ownerHTML}${checksHTML}`;
  return `<section class="team"><div class="teamtitle"><h3>${t.name}</h3><label><input type="checkbox" name="${t.key}_done" ${d.done?'checked':''} ${locked?'disabled':''}> 검수 완료</label></div><div class="teambody">${inspection}<div class="teamfoot"><div class="field"><label>보완 요청 사항</label><textarea name="${t.key}_issue" ${locked?'disabled':''}>${esc(d.issue)}</textarea></div><div class="field"><label>팀 메모</label><textarea name="${t.key}_note" ${locked?'disabled':''}>${esc(d.note||'')}</textarea></div></div></div></section>`;
 }
-function openForm(r){editing=r?.id||null;mode=r?'inspect':'register';$('#dialogTitle').textContent=r?'검수 진행 · '+r.product+'':'입고 건 등록';let f=$('#form');f.reset();['product','date','qty','expiry','memo'].forEach(k=>{f.elements[k].value=r?.[k]||'';f.elements[k].disabled=!!r});for(let i=1;i<=5;i++){f.elements['lot'+i].value=lotsOf(r)[i-1]||'';f.elements['lot'+i].disabled=!!r;}$('#teams').innerHTML=r?teamDefs.map((t,i)=>teamHTML(t,r,i)).join(''):'';$('#teams').style.display=r?'block':'none';$('#modal').classList.add('show')}
+function openForm(r,action=r?'inspect':'register'){
+ editing=r?.id??null;
+ editingVersion=recordVersions.get(editing);
+ mode=action;
+ const inspecting=mode==='inspect',f=$('#form'),lots=lotsOf(r);
+ $('#dialogTitle').textContent=inspecting?'검수 진행 · '+r.product:mode==='edit'?'입고 건 수정':'입고 건 등록';
+ $('#saveMessage').textContent='';
+ f.reset();
+ for(const key of ['product','date','qty','expiry','memo']){
+  f.elements[key].value=r?.[key]??'';
+  f.elements[key].disabled=inspecting;
+ }
+ for(let i=0;i<5;i++){
+  const input=f.elements['lot'+(i+1)];
+  input.value=lots[i]??'';
+  input.disabled=inspecting;
+ }
+ $('#teams').innerHTML=inspecting?teamDefs.map((t,i)=>teamHTML(t,r,i)).join(''):'';
+ $('#teams').style.display=inspecting?'block':'none';
+ $('#modal').classList.add('show');
+}
+function updateRegistration(old,fields,slots){
+ const previous=lotsOf(old);
+ const next={...old,...fields};
+ if('lot' in old)next.lot=fields.lots[0]||'';
+ if(JSON.stringify(previous)===JSON.stringify(fields.lots))return next;
+ // Match unchanged lots first. A corrected number in the same slot keeps its checks.
+ const used=new Set();
+ const sources=slots.map(value=>{
+  const index=previous.findIndex((lot,i)=>lot===value&&!used.has(i));
+  if(index>=0)used.add(index);
+  return index;
+ });
+ slots.forEach((value,i)=>{
+  if(value&&sources[i]<0&&i<previous.length&&!used.has(i)){
+   sources[i]=i;
+   used.add(i);
+  }
+ });
+ const order=sources.filter((_,i)=>slots[i]);
+ const removed=new Set();
+ next.teams={...old.teams};
+ for(const [name,team] of Object.entries(next.teams)){
+  if(!team?.checks)continue;
+  const checks={};
+  for(const [key,value] of Object.entries(team.checks)){
+   const match=key.match(/^(\d+)_(.+)$/);
+   if(!match){checks[key]=value;continue;}
+   const index=Number(match[1]),position=order.indexOf(index);
+   if(position>=0)checks[position+'_'+match[2]]=value;
+   else if(value)removed.add(previous[index]||String(index+1));
+  }
+  next.teams[name]={...team,checks};
+ }
+ if(removed.size&&!confirm('삭제하는 Lot NO. ('+[...removed].join(', ')+')의 검수값도 함께 삭제됩니다. 저장할까요?'))return null;
+ return next;
+}
 async function save(e){
  if(e)e.preventDefault();
  const f=$('#form'),old=records.find(x=>x.id===editing),button=$('#saveBtn'),status=$('#saveMessage');
@@ -257,11 +319,20 @@ async function save(e){
  status.style.color='var(--muted)';
  if(!product||!date){status.textContent='제품명과 입고일을 입력해주세요.';status.style.color='#a83232';return;}
  let recordToSave;
- if(mode==='register'){
-  recordToSave={id:newId(),product,date,qty:f.querySelector('[name=qty]').value,lots:Array.from({length:5},(_,i)=>f.elements['lot'+(i+1)].value.trim()).filter(Boolean),expiry:f.querySelector('[name=expiry]').value,memo:f.querySelector('[name=memo]').value,issuesReviewed:false,teams:{}};
-  teamDefs.forEach(t=>recordToSave.teams[t.key]={owner:'',date:'',done:false,checks:{},issue:'',note:''});
+ if(mode!=='register'&&(!old||!editingVersion)){
+  status.textContent='목록을 새로고침한 뒤 다시 열어주세요.';status.style.color='#a83232';return;
+ }
+ if(mode==='register'||mode==='edit'){
+  const slots=Array.from({length:5},(_,i)=>f.elements['lot'+(i+1)].value.trim());
+  const fields={product,date,qty:f.elements.qty.value,lots:slots.filter(Boolean),expiry:f.elements.expiry.value,memo:f.elements.memo.value};
+  if(mode==='edit'){
+   recordToSave=updateRegistration(old,fields,slots);
+   if(!recordToSave)return;
+  }else{
+   recordToSave={id:newId(),...fields,issuesReviewed:false,teams:{}};
+   teamDefs.forEach(t=>recordToSave.teams[t.key]={owner:'',date:'',done:false,checks:{},issue:'',note:''});
+  }
  }else{
-  if(!old){status.textContent='수정할 입고 건을 찾지 못했습니다. 목록을 새로고침한 뒤 다시 열어주세요.';status.style.color='#a83232';return;}
   recordToSave={...old,teams:{}};
   teamDefs.forEach(t=>{
    let checks={};
@@ -273,8 +344,15 @@ async function save(e){
  }
  button.disabled=true;button.textContent='저장 중…';status.textContent='데이터베이스에 저장하고 있습니다.';
  try{
-  const {error}=await supabaseClient.from('qc_records').upsert({id:recordToSave.id,created_by:currentUser?.id||null,record:recordToSave},{onConflict:'id'});
+  const table=supabaseClient.from('qc_records');
+  const {data,error}=mode==='register'
+   ?await table.insert({id:recordToSave.id,created_by:currentUser?.id||null,record:recordToSave})
+   :await table.update({record:recordToSave}).eq('id',recordToSave.id).eq('updated_at',editingVersion).select('id');
   if(error)throw error;
+  if(data&&data.length===0){
+   status.textContent='다른 사용자가 이 건을 수정하거나 삭제했습니다. 새로고침 후 다시 확인해주세요.';
+   status.style.color='#a83232';return;
+  }
   $('#modal').classList.remove('show');
   await loadRecords();
  }catch(error){
@@ -451,6 +529,15 @@ document.querySelectorAll('.stat').forEach(el=>el.addEventListener('click',()=>{
 $('#selectAll').addEventListener('change',e=>document.querySelectorAll('.row-select').forEach(c=>c.checked=e.target.checked));
 $('#downloadSelected').addEventListener('click',()=>{let ids=[...document.querySelectorAll('.row-select:checked')].map(c=>c.value),chosen=records.filter(r=>ids.includes(r.id));if(!chosen.length){alert('다운로드할 입고 건을 선택해주세요.');return;}let incomplete=chosen.filter(r=>stage(r)!=='검수 완료');if(incomplete.length){alert('선택한 항목 중 검수 완료되지 않은 입고 건이 '+incomplete.length+'건 있습니다. 검수 완료된 건만 선택해주세요.');return;}downloadReportsPdf(chosen);});
 
-$('#rows').addEventListener('change',async e=>{const checkbox=e.target.closest('[data-issue-reviewed]');if(!checkbox)return;const record=records.find(r=>r.id===checkbox.dataset.issueReviewed);if(!record)return;const reviewed=checkbox.checked,updated={...record,issuesReviewed:reviewed};checkbox.disabled=true;const {error}=await supabaseClient.from('qc_records').update({record:updated}).eq('id',record.id);if(error){checkbox.checked=!reviewed;checkbox.disabled=false;alert('보완 요청 확인 상태를 저장하지 못했습니다: '+error.message);return;}const index=records.findIndex(r=>r.id===record.id);if(index>=0)records[index]=updated;render();});
-$('#rows').onclick=e=>{let dl=e.target.closest('[data-download]');if(dl){let r=records.find(x=>x.id===dl.dataset.download);if(r&&stage(r)==='검수 완료')downloadReportPdf(r);return;}let del=e.target.closest('[data-delete]');if(del){deleteTarget=del.dataset.delete;let r=records.find(x=>x.id===deleteTarget);$('#deleteMessage').textContent=`"${r?.product||'선택한 입고 건'}"을 삭제할까요?`;$('#deleteModal').classList.add('show');return;}let b=e.target.closest('[data-edit]');if(b)openForm(records.find(r=>r.id===b.dataset.edit))};$('#deleteCancel').onclick=()=>{$('#deleteModal').classList.remove('show');deleteTarget=null};$('#deleteConfirm').onclick=async()=>{if(!deleteTarget)return;const {error}=await supabaseClient.from('qc_records').delete().eq('id',deleteTarget);if(error){$('#deleteMessage').textContent='삭제 내용을 저장하지 못했습니다. 다시 시도해주세요.';return;}$('#deleteModal').classList.remove('show');deleteTarget=null;await loadRecords();};
+$('#rows').addEventListener('change',async e=>{const checkbox=e.target.closest('[data-issue-reviewed]');if(!checkbox)return;const record=records.find(r=>r.id===checkbox.dataset.issueReviewed);if(!record)return;const reviewed=checkbox.checked,updated={...record,issuesReviewed:reviewed};checkbox.disabled=true;const {data,error}=await supabaseClient.from('qc_records').update({record:updated}).eq('id',record.id).eq('updated_at',recordVersions.get(record.id)).select('updated_at');if(error){checkbox.checked=!reviewed;checkbox.disabled=false;alert('보완 요청 확인 상태를 저장하지 못했습니다: '+error.message);return;}
+ if(!data?.length){alert('입고 건이 변경되었습니다. 최신 목록을 확인해주세요.');await loadRecords();return;}
+ recordVersions.set(record.id,data[0].updated_at);
+ const index=records.findIndex(r=>r.id===record.id);if(index>=0)records[index]=updated;render();});
+$('#rows').onclick=e=>{let dl=e.target.closest('[data-download]');if(dl){let r=records.find(x=>x.id===dl.dataset.download);if(r&&stage(r)==='검수 완료')downloadReportPdf(r);return;}let del=e.target.closest('[data-delete]');if(del){deleteTarget=del.dataset.delete;let r=records.find(x=>x.id===deleteTarget);$('#deleteMessage').textContent=`"${r?.product||'선택한 입고 건'}"을 삭제할까요?`;$('#deleteModal').classList.add('show');return;}
+ const target=e.target.closest('[data-registration],[data-edit]');
+ if(!target)return;
+ const {registration,edit}=target.dataset;
+ const record=records.find(r=>r.id===(registration??edit));
+ if(record)openForm(record,registration!==undefined?'edit':'inspect');
+};$('#deleteCancel').onclick=()=>{$('#deleteModal').classList.remove('show');deleteTarget=null};$('#deleteConfirm').onclick=async()=>{if(!deleteTarget)return;const {error}=await supabaseClient.from('qc_records').delete().eq('id',deleteTarget);if(error){$('#deleteMessage').textContent='삭제 내용을 저장하지 못했습니다. 다시 시도해주세요.';return;}$('#deleteModal').classList.remove('show');deleteTarget=null;await loadRecords();};
 </script></body></html>
