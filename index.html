@@ -15,13 +15,15 @@
 <div id="authMessage" role="status"></div></div></section><section id="pendingGate" style="display:none;min-height:100vh;align-items:center;justify-content:center;padding:20px"><div class="auth-card"><div class="eyebrow">QUALITY CONTROL</div><h1 id="pendingTitle">가입 승인 대기</h1><p id="pendingMessage">관리자가 가입 신청을 확인하고 있습니다.</p><p class="muted small" id="pendingEmail"></p><button id="pendingSignOut" type="button">로그아웃</button></div></section><main class="app">
 <header class="top"><div><div class="eyebrow">QUALITY CONTROL</div><h1>관리품 검수 관리</h1></div><div style="display:flex;gap:8px;align-items:center"><span class="muted small" id="signedInEmail"></span><button id="manageMembers" type="button" hidden>가입 승인</button><button id="changePassword" type="button">비밀번호 설정/변경</button><button id="signOut" type="button">로그아웃</button><button class="primary" id="add" type="button">＋ 입고 건 등록</button></div></header>
 <section class="stats"><div class="stat" data-stat="all"><span>전체 입고 건</span><strong id="total">0</strong></div><div class="stat" data-stat="pending"><span>검수 전</span><strong id="progress">0</strong></div><div class="stat" data-stat="done"><span>검수 완료</span><strong id="complete">0</strong></div><div class="stat" data-stat="issue"><span>보완 요청 있음</span><strong id="issues">0</strong></div></section>
-<section class="toolbar"><input id="search" type="search" placeholder="제품명, Lot NO., 담당자 검색"><label class="muted">입고일</label><input id="from" type="date" aria-label="입고일 시작"><span class="muted">~</span><input id="to" type="date" aria-label="입고일 종료"><button id="downloadSelected" type="button">다운로드</button><button id="clear">초기화</button></section>
+<form id="receiptSearch" class="toolbar" role="search" autocomplete="off"><input id="search" name="receiptFilter" type="search" autocomplete="off" aria-label="입고 건 검색" placeholder="제품명, Lot NO., 담당자 검색"><label class="muted">입고일</label><input id="from" type="date" aria-label="입고일 시작"><span class="muted">~</span><input id="to" type="date" aria-label="입고일 종료"><button id="downloadSelected" type="button">다운로드</button><button id="clear" type="button">초기화</button></form>
 <section class="panel"><div class="panelhead"><h2>입고 건 목록 <span class="muted small" id="count"></span></h2></div><div class="tablewrap"><table><thead><tr><th><input id="selectAll" type="checkbox" aria-label="전체 선택"></th><th scope="col" id="dateSortHeader" aria-sort="descending"><button id="dateSort" type="button" title="오래된 순으로 정렬">입고일 <span id="dateSortArrow" aria-hidden="true">↓</span></button></th><th>제품명</th><th>Lot NO.</th><th>입고수량</th><th>구매팀</th><th>상품개발팀</th><th>디자인팀</th><th>진행 상태</th><th>관리</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty" hidden>검색 조건에 맞는 입고 건이 없습니다.</div></div></section>
 </main>
 <div class="modal" id="passwordModal"><div class="dialog" style="max-width:440px"><div class="dialoghead"><h2>비밀번호 설정</h2></div><form id="passwordSetupForm"><div class="content"><p>로그인에 사용할 새 비밀번호를 입력하세요.</p><input id="newPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="새 비밀번호 (8자 이상)" style="width:100%;margin:6px 0;padding:10px"><input id="confirmPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="새 비밀번호 확인" style="width:100%;margin:6px 0;padding:10px"><div id="passwordMessage" role="status" class="muted small"></div></div><div class="actions"><button id="cancelPasswordSetup" data-dismiss-modal type="button">나중에</button><button class="primary" type="submit">비밀번호 설정</button></div></form></div></div>
 <div class="modal" id="membersModal"><div class="dialog" style="max-width:650px"><div class="dialoghead"><h2>가입 신청 승인</h2><button id="closeMembers" data-dismiss-modal type="button">닫기 ✕</button></div><div class="content"><p class="muted small">승인한 사용자만 공용 검수 기록을 조회하고 수정할 수 있습니다.</p><div id="membersList">불러오는 중...</div></div></div></div>
+<form id="deleteAuthorization" autocomplete="off" hidden></form>
+<form id="editAuthorization" autocomplete="off" hidden></form>
 <div class="modal" id="deleteModal"><div class="dialog" style="max-width:440px"><div class="dialoghead"><h2>입고 건 삭제</h2></div><div class="content"><p id="deleteMessage">이 입고 건을 삭제할까요?</p><p class="muted small">삭제하면 해당 입고 건과 모든 팀의 검수 기록이 함께 삭제됩니다.</p>
-<label class="field">삭제 비밀번호<input id="deletePassword" type="password" autocomplete="off" placeholder="공용 비밀번호 입력"></label>
+<label class="field">삭제 비밀번호<input id="deletePassword" form="deleteAuthorization" type="password" autocomplete="new-password" disabled placeholder="공용 비밀번호 입력"></label>
 <div id="deleteStatus" role="status" style="color:#a83232"></div></div><div class="actions"><button type="button" id="deleteCancel" data-dismiss-modal>취소</button><button type="button" class="primary" id="deleteConfirm" style="background:#a83232;border-color:#a83232">삭제하기</button></div></div></div>
 <div class="modal" id="modal"><div class="dialog"><div class="dialoghead"><h2 id="dialogTitle">입고 건 등록</h2><button id="close" data-dismiss-modal>닫기 ✕</button></div><form id="form" autocomplete="off"><div class="content"><div class="fields register-fields">
 <div class="field span2"><label>제품명 *</label><input name="product" required placeholder="제품명 / 기획세트명"></div>
@@ -31,7 +33,7 @@
 <div class="field"><label>입고수량</label><input name="qty" type="number" min="0"></div>
 <div class="field span2"><label>입고 건 메모</label><input name="memo" placeholder="선택 입력"></div></div>
 <div id="teams"></div>
-<div id="editPasswordField" hidden style="margin-top:16px"><label class="field">수정 비밀번호<input id="editPassword" type="password" autocomplete="off" placeholder="공용 비밀번호 입력"></label></div></div><div class="actions"><span id="saveMessage" role="status" class="small" style="margin-right:auto"></span><button type="button" id="cancel">취소</button><button class="primary" id="saveBtn" type="button">저장</button></div></form></div></div>
+<div id="editPasswordField" hidden style="margin-top:16px"><label class="field">수정 비밀번호<input id="editPassword" form="editAuthorization" type="password" autocomplete="new-password" disabled placeholder="공용 비밀번호 입력"></label></div></div><div class="actions"><span id="saveMessage" role="status" class="small" style="margin-right:auto"></span><button type="button" id="cancel">취소</button><button class="primary" id="saveBtn" type="button">저장</button></div></form></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 const SUPABASE_URL='https://fvgouixpqkacmdukyqkb.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_YAYP4e51kiICBhXzJQDzBg_JeolLb_N';
@@ -241,7 +243,28 @@ function compareReceiptDates(a,b){
  return newestFirst?right-left:left-right;
 }
 function dateSortKey(r){const digits=Array.from(String(r.date||'')).filter(ch=>ch>='0'&&ch<='9').join('');return digits.length===8?Number(digits):0}
-function render(){let q=$('#search').value.trim().toLowerCase(),from=$('#from').value,to=$('#to').value;
+for(const id of ['editAuthorization','deleteAuthorization']){
+ $('#'+id).addEventListener('submit',event=>event.preventDefault());
+}
+// Keep password-manager fills outside the active search from changing the list.
+const receiptSearch=$('#search');
+let searchTerm='';
+function restoreSearch(){
+ if(receiptSearch.value!==searchTerm)receiptSearch.value=searchTerm;
+}
+$('#receiptSearch').addEventListener('submit',event=>event.preventDefault());
+receiptSearch.addEventListener('input',()=>{
+ if(receiptSearch.readOnly||document.activeElement!==receiptSearch||(CSS.supports('selector(:autofill)')&&receiptSearch.matches(':autofill'))){
+  restoreSearch();
+  return;
+ }
+ searchTerm=receiptSearch.value;
+ render();
+});
+receiptSearch.addEventListener('change',restoreSearch);
+function render(){
+ restoreSearch();
+ let q=searchTerm.trim().toLowerCase(),from=$('#from').value,to=$('#to').value;
 let list=records.filter(r=>(!q||[r.product,...lotsOf(r),...teamDefs.map(t=>r.teams?.[t.key]?.owner||'')].join(' ').toLowerCase().includes(q))&&(!from||String(r.date||'').replace(/\D/g,'')>=from.replace(/\D/g,''))&&(!to||String(r.date||'').replace(/\D/g,'')<=to.replace(/\D/g,''))&&(statFilter==='all'||(statFilter==='pending'&&stage(r)==='검수 전')||(statFilter==='done'&&stage(r)==='검수 완료')||(statFilter==='issue'&&hasUnreviewedIssue(r)))).sort(compareReceiptDates);
 $('#total').textContent=records.length;$('#progress').textContent=records.filter(r=>stage(r)==='검수 전').length;$('#complete').textContent=records.filter(r=>stage(r)==='검수 완료').length;$('#issues').textContent=records.filter(hasUnreviewedIssue).length;$('#count').textContent=`(${list.length}건)`;
 document.querySelectorAll('.stat').forEach(el=>el.classList.toggle('selected',el.dataset.stat===statFilter));
@@ -258,6 +281,7 @@ function teamHTML(t,r,idx){
  return `<section class="team"><div class="teamtitle"><h3>${t.name}</h3><label><input type="checkbox" name="${t.key}_done" ${d.done?'checked':''} ${locked?'disabled':''}> 검수 완료</label></div><div class="teambody">${inspection}<div class="teamfoot"><div class="field"><label>보완 요청 사항</label><textarea name="${t.key}_issue" ${locked?'disabled':''}>${esc(d.issue)}</textarea></div><div class="field"><label>팀 메모</label><textarea name="${t.key}_note" ${locked?'disabled':''}>${esc(d.note||'')}</textarea></div></div></div></section>`;
 }
 function openForm(r,action=r?'inspect':'register'){
+ restoreSearch();
  editing=r?.id??null;
  editingVersion=recordVersions.get(editing);
  mode=action;
@@ -279,6 +303,7 @@ function openForm(r,action=r?'inspect':'register'){
  }
  $('#teams').innerHTML=inspecting?teamDefs.map((t,i)=>teamHTML(t,r,i)).join(''):'';
  $('#teams').style.display=inspecting?'block':'none';
+ receiptSearch.readOnly=true;
  $('#modal').classList.add('show');
 }
 function updateRegistration(old,fields,slots){
@@ -379,7 +404,7 @@ async function save(e){
     status.style.color='#a83232';return;
    }
   }
-  $('#modal').classList.remove('show');
+  closeReceiptForm();
   await loadRecords();
  }catch(error){
   console.error('QC record save failed',error);
@@ -387,7 +412,16 @@ async function save(e){
   status.style.color='#a83232';
  }finally{button.disabled=false;button.textContent='저장';}
 }
-$('#add').addEventListener('click',function(){try{openForm(null)}catch(err){console.error('입고 건 등록 창 오류:',err);alert('등록 창을 여는 중 오류가 발생했습니다. 페이지를 새로 열어주세요.');}});$('#close').onclick=$('#cancel').onclick=()=>{$('#editPassword').value='';$('#modal').classList.remove('show')};$('#saveBtn').addEventListener('click',()=>save());$('#form').addEventListener('input',e=>{
+$('#add').addEventListener('click',function(){try{openForm(null)}catch(err){console.error('입고 건 등록 창 오류:',err);alert('등록 창을 여는 중 오류가 발생했습니다. 페이지를 새로 열어주세요.');}});
+function closeReceiptForm(){
+ receiptSearch.readOnly=false;
+ $('#editPassword').value='';
+ $('#editPassword').disabled=true;
+ $('#modal').classList.remove('show');
+ restoreSearch();
+}
+$('#close').onclick=$('#cancel').onclick=closeReceiptForm;
+$('#saveBtn').addEventListener('click',()=>save());$('#form').addEventListener('input',e=>{
  if(!e.target.matches('[name="date"],[name="expiry"]'))return;
  const input=e.target, raw=input.value, caret=input.selectionStart??raw.length;
  const digits=raw.replace(/\D/g,'').slice(0,8);
@@ -399,7 +433,7 @@ $('#add').addEventListener('click',function(){try{openForm(null)}catch(err){cons
  if(digitsBefore>=4&&formatted[next]==='.')next++;
  input.setSelectionRange(next,next);
 });
-$('#form').addEventListener('submit',e=>e.preventDefault());$('#form').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName!=='TEXTAREA'){e.preventDefault();}});['search','from','to'].forEach(id=>$('#'+id).addEventListener('input',render));$('#clear').onclick=()=>{$('#search').value=$('#from').value=$('#to').value='';statFilter='all';render()};
+$('#form').addEventListener('submit',e=>e.preventDefault());$('#form').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName!=='TEXTAREA'){e.preventDefault();}});['from','to'].forEach(id=>$('#'+id).addEventListener('input',render));$('#clear').onclick=()=>{searchTerm=$('#search').value=$('#from').value=$('#to').value='';statFilter='all';render()};
 $('#teams').addEventListener('click',e=>{let remove=e.target.closest('.remove-location');if(remove){let box=remove.closest('.location-box'),rows=box.querySelector('.location-rows');remove.closest('.location-row').remove();rows.querySelectorAll('.location-row input[name^="purchase_qty_"]').forEach((input,index)=>input.name='purchase_qty_'+index);let sum=[...rows.querySelectorAll('input[name^="purchase_qty_"]')].reduce((n,input)=>n+(Number(input.value)||0),0);box.querySelector('.location-total').textContent=sum;return;}let qc=e.target.closest('.qc-check-toggle');if(qc){let input=qc.parentElement.querySelector('.qc-check-input'),checked=qc.getAttribute('aria-pressed')!=='true';input.value=checked?'이상없음':'';qc.setAttribute('aria-pressed',String(checked));qc.classList.toggle('checked',checked);return;}let pb=e.target.closest('.place-btn');if(pb){pb.parentElement.querySelectorAll('.place-btn').forEach(b=>b.classList.toggle('active',b===pb));return;}if(e.target.closest('.add-location')){let box=e.target.closest('.location-box'),rows=box.querySelector('.location-rows'),n=rows.querySelectorAll('.location-row').length;let row=document.createElement('div');row.className='location-row';row.innerHTML=`<div class="place-options">${['인터팜','YM글로벌','본사'].map(place=>`<button type="button" class="place-btn" data-place="${place}">${place}</button>`).join('')}</div><input name="purchase_qty_${n}" type="number" min="0" placeholder="수량"><button type="button" class="remove-location" aria-label="입고처 삭제" title="입고처 삭제">×</button>`;rows.appendChild(row);}});$('#teams').addEventListener('input',e=>{if(e.target.matches('.qc-check-input')){let button=e.target.parentElement.querySelector('.qc-check-toggle'),checked=e.target.value==='이상없음';button.setAttribute('aria-pressed',String(checked));button.classList.toggle('checked',checked);}if(e.target.matches('input[name^="purchase_qty_"]')){let box=e.target.closest('.location-box'),sum=[...box.querySelectorAll('input[name^="purchase_qty_"]')].reduce((n,x)=>n+(Number(x.value)||0),0);box.querySelector('.location-total').textContent=sum;}});
 // Excel workbook export: creates a real .xlsx file in the browser without a server.
 function xEsc(v){return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;')}
@@ -559,7 +593,7 @@ $('#rows').addEventListener('change',async e=>{const checkbox=e.target.closest('
  if(!data?.length){alert('입고 건이 변경되었습니다. 최신 목록을 확인해주세요.');await loadRecords();return;}
  recordVersions.set(record.id,data[0].updated_at);
  const index=records.findIndex(r=>r.id===record.id);if(index>=0)records[index]=updated;render();});
-$('#rows').onclick=e=>{let dl=e.target.closest('[data-download]');if(dl){let r=records.find(x=>x.id===dl.dataset.download);if(r&&stage(r)==='검수 완료')downloadReportPdf(r);return;}let del=e.target.closest('[data-delete]');if(del){deleteTarget=del.dataset.delete;let r=records.find(x=>x.id===deleteTarget);$('#deleteMessage').textContent=`"${r?.product||'선택한 입고 건'}"을 삭제할까요?`;$('#deletePassword').value='';$('#deleteStatus').textContent='';$('#deleteModal').classList.add('show');$('#deletePassword').focus();return;}
+$('#rows').onclick=e=>{let dl=e.target.closest('[data-download]');if(dl){let r=records.find(x=>x.id===dl.dataset.download);if(r&&stage(r)==='검수 완료')downloadReportPdf(r);return;}let del=e.target.closest('[data-delete]');if(del){deleteTarget=del.dataset.delete;let r=records.find(x=>x.id===deleteTarget);$('#deleteMessage').textContent=`"${r?.product||'선택한 입고 건'}"을 삭제할까요?`;$('#deletePassword').disabled=false;$('#deletePassword').value='';$('#deleteStatus').textContent='';$('#deleteModal').classList.add('show');$('#deletePassword').focus();return;}
  const target=e.target.closest('[data-registration],[data-edit]');
  if(!target)return;
  const {registration,edit}=target.dataset;
@@ -567,6 +601,7 @@ $('#rows').onclick=e=>{let dl=e.target.closest('[data-download]');if(dl){let r=r
  if(record)openForm(record,registration!==undefined?'edit':'inspect');
 };
 function closeDelete(){
+ $('#deletePassword').disabled=true;
  $('#deletePassword').value='';
  $('#deleteModal').classList.remove('show');
  deleteTarget=null;
