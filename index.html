@@ -20,7 +20,9 @@
 </main>
 <div class="modal" id="passwordModal"><div class="dialog" style="max-width:440px"><div class="dialoghead"><h2>비밀번호 설정</h2></div><form id="passwordSetupForm"><div class="content"><p>로그인에 사용할 새 비밀번호를 입력하세요.</p><input id="newPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="새 비밀번호 (8자 이상)" style="width:100%;margin:6px 0;padding:10px"><input id="confirmPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="새 비밀번호 확인" style="width:100%;margin:6px 0;padding:10px"><div id="passwordMessage" role="status" class="muted small"></div></div><div class="actions"><button id="cancelPasswordSetup" data-dismiss-modal type="button">나중에</button><button class="primary" type="submit">비밀번호 설정</button></div></form></div></div>
 <div class="modal" id="membersModal"><div class="dialog" style="max-width:650px"><div class="dialoghead"><h2>가입 신청 승인</h2><button id="closeMembers" data-dismiss-modal type="button">닫기 ✕</button></div><div class="content"><p class="muted small">승인한 사용자만 공용 검수 기록을 조회하고 수정할 수 있습니다.</p><div id="membersList">불러오는 중...</div></div></div></div>
-<div class="modal" id="deleteModal"><div class="dialog" style="max-width:440px"><div class="dialoghead"><h2>입고 건 삭제</h2></div><div class="content"><p id="deleteMessage">이 입고 건을 삭제할까요?</p><p class="muted small">삭제하면 해당 입고 건과 모든 팀의 검수 기록이 함께 삭제됩니다.</p></div><div class="actions"><button type="button" id="deleteCancel" data-dismiss-modal>취소</button><button type="button" class="primary" id="deleteConfirm" style="background:#a83232;border-color:#a83232">삭제하기</button></div></div></div>
+<div class="modal" id="deleteModal"><div class="dialog" style="max-width:440px"><div class="dialoghead"><h2>입고 건 삭제</h2></div><div class="content"><p id="deleteMessage">이 입고 건을 삭제할까요?</p><p class="muted small">삭제하면 해당 입고 건과 모든 팀의 검수 기록이 함께 삭제됩니다.</p>
+<label class="field">삭제 비밀번호<input id="deletePassword" type="password" autocomplete="off" placeholder="공용 비밀번호 입력"></label>
+<div id="deleteStatus" role="status" style="color:#a83232"></div></div><div class="actions"><button type="button" id="deleteCancel" data-dismiss-modal>취소</button><button type="button" class="primary" id="deleteConfirm" style="background:#a83232;border-color:#a83232">삭제하기</button></div></div></div>
 <div class="modal" id="modal"><div class="dialog"><div class="dialoghead"><h2 id="dialogTitle">입고 건 등록</h2><button id="close" data-dismiss-modal>닫기 ✕</button></div><form id="form" autocomplete="off"><div class="content"><div class="fields register-fields">
 <div class="field span2"><label>제품명 *</label><input name="product" required placeholder="제품명 / 기획세트명"></div>
 <div class="field span2"><label>입고일 *</label><input name="date" type="text" required placeholder="예: 2026.12.11"></div>
@@ -28,7 +30,8 @@
 <div class="field span3"><label>Lot NO.</label><div id="lotInputs" class="fields" style="grid-template-columns:repeat(5,minmax(0,1fr));gap:7px"><input name="lot1" placeholder="Lot NO. 1"><input name="lot2" placeholder="Lot NO. 2"><input name="lot3" placeholder="Lot NO. 3"><input name="lot4" placeholder="Lot NO. 4"><input name="lot5" placeholder="Lot NO. 5"></div></div>
 <div class="field"><label>입고수량</label><input name="qty" type="number" min="0"></div>
 <div class="field span2"><label>입고 건 메모</label><input name="memo" placeholder="선택 입력"></div></div>
-<div id="teams"></div></div><div class="actions"><span id="saveMessage" role="status" class="small" style="margin-right:auto"></span><button type="button" id="cancel">취소</button><button class="primary" id="saveBtn" type="button">저장</button></div></form></div></div>
+<div id="teams"></div>
+<div id="editPasswordField" hidden style="margin-top:16px"><label class="field">수정 비밀번호<input id="editPassword" type="password" autocomplete="off" placeholder="공용 비밀번호 입력"></label></div></div><div class="actions"><span id="saveMessage" role="status" class="small" style="margin-right:auto"></span><button type="button" id="cancel">취소</button><button class="primary" id="saveBtn" type="button">저장</button></div></form></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 const SUPABASE_URL='https://fvgouixpqkacmdukyqkb.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_YAYP4e51kiICBhXzJQDzBg_JeolLb_N';
@@ -261,6 +264,9 @@ function openForm(r,action=r?'inspect':'register'){
  const inspecting=mode==='inspect',f=$('#form'),lots=lotsOf(r);
  $('#dialogTitle').textContent=inspecting?'검수 진행 · '+r.product:mode==='edit'?'입고 건 수정':'입고 건 등록';
  $('#saveMessage').textContent='';
+ $('#editPasswordField').hidden=mode!=='edit';
+ $('#editPassword').disabled=mode!=='edit';
+ $('#editPassword').value='';
  f.reset();
  for(const key of ['product','date','qty','expiry','memo']){
   f.elements[key].value=r?.[key]??'';
@@ -311,6 +317,18 @@ function updateRegistration(old,fields,slots){
  if(removed.size&&!confirm('삭제하는 Lot NO. ('+[...removed].join(', ')+')의 검수값도 함께 삭제됩니다. 저장할까요?'))return null;
  return next;
 }
+async function protectedChange(action,id,version,record,input){
+ const password=input.value;
+ input.value='';
+ const {data,error}=await supabaseClient.rpc('qc_manage_receipt',{
+  p_action:action,p_id:id,p_version:version,p_record:record,p_password:password
+ });
+ if(error)return '요청에 실패했습니다. 연결 상태를 확인하고 다시 시도해주세요.';
+ if(data==='ok')return '';
+ if(data==='invalid')return '비밀번호가 올바르지 않습니다.';
+ if(data==='limited')return '비밀번호 입력 횟수를 초과했습니다. 1분 후 다시 시도해주세요.';
+ return '입고 건이 변경되었거나 삭제되었습니다. 새로고침 후 다시 확인해주세요.';
+}
 async function save(e){
  if(e)e.preventDefault();
  const f=$('#form'),old=records.find(x=>x.id===editing),button=$('#saveBtn'),status=$('#saveMessage');
@@ -326,6 +344,9 @@ async function save(e){
   const slots=Array.from({length:5},(_,i)=>f.elements['lot'+(i+1)].value.trim());
   const fields={product,date,qty:f.elements.qty.value,lots:slots.filter(Boolean),expiry:f.elements.expiry.value,memo:f.elements.memo.value};
   if(mode==='edit'){
+   if(!$('#editPassword').value){
+    status.textContent='수정 비밀번호를 입력해주세요.';status.style.color='#a83232';$('#editPassword').focus();return;
+   }
    recordToSave=updateRegistration(old,fields,slots);
    if(!recordToSave)return;
   }else{
@@ -344,14 +365,19 @@ async function save(e){
  }
  button.disabled=true;button.textContent='저장 중…';status.textContent='데이터베이스에 저장하고 있습니다.';
  try{
-  const table=supabaseClient.from('qc_records');
-  const {data,error}=mode==='register'
-   ?await table.insert({id:recordToSave.id,created_by:currentUser?.id||null,record:recordToSave})
-   :await table.update({record:recordToSave}).eq('id',recordToSave.id).eq('updated_at',editingVersion).select('id');
-  if(error)throw error;
-  if(data&&data.length===0){
-   status.textContent='다른 사용자가 이 건을 수정하거나 삭제했습니다. 새로고침 후 다시 확인해주세요.';
-   status.style.color='#a83232';return;
+  if(mode==='edit'){
+   const message=await protectedChange('edit',editing,editingVersion,recordToSave,$('#editPassword'));
+   if(message){status.textContent=message;status.style.color='#a83232';$('#editPassword').focus();return;}
+  }else{
+   const table=supabaseClient.from('qc_records');
+   const {data,error}=mode==='register'
+    ?await table.insert({id:recordToSave.id,created_by:currentUser?.id||null,record:recordToSave})
+    :await table.update({record:recordToSave}).eq('id',recordToSave.id).eq('updated_at',editingVersion).select('id');
+   if(error)throw error;
+   if(data&&data.length===0){
+    status.textContent='다른 사용자가 이 건을 수정하거나 삭제했습니다. 새로고침 후 다시 확인해주세요.';
+    status.style.color='#a83232';return;
+   }
   }
   $('#modal').classList.remove('show');
   await loadRecords();
@@ -361,7 +387,7 @@ async function save(e){
   status.style.color='#a83232';
  }finally{button.disabled=false;button.textContent='저장';}
 }
-$('#add').addEventListener('click',function(){try{openForm(null)}catch(err){console.error('입고 건 등록 창 오류:',err);alert('등록 창을 여는 중 오류가 발생했습니다. 페이지를 새로 열어주세요.');}});$('#close').onclick=$('#cancel').onclick=()=>$('#modal').classList.remove('show');$('#saveBtn').addEventListener('click',()=>save());$('#form').addEventListener('input',e=>{
+$('#add').addEventListener('click',function(){try{openForm(null)}catch(err){console.error('입고 건 등록 창 오류:',err);alert('등록 창을 여는 중 오류가 발생했습니다. 페이지를 새로 열어주세요.');}});$('#close').onclick=$('#cancel').onclick=()=>{$('#editPassword').value='';$('#modal').classList.remove('show')};$('#saveBtn').addEventListener('click',()=>save());$('#form').addEventListener('input',e=>{
  if(!e.target.matches('[name="date"],[name="expiry"]'))return;
  const input=e.target, raw=input.value, caret=input.selectionStart??raw.length;
  const digits=raw.replace(/\D/g,'').slice(0,8);
@@ -533,11 +559,31 @@ $('#rows').addEventListener('change',async e=>{const checkbox=e.target.closest('
  if(!data?.length){alert('입고 건이 변경되었습니다. 최신 목록을 확인해주세요.');await loadRecords();return;}
  recordVersions.set(record.id,data[0].updated_at);
  const index=records.findIndex(r=>r.id===record.id);if(index>=0)records[index]=updated;render();});
-$('#rows').onclick=e=>{let dl=e.target.closest('[data-download]');if(dl){let r=records.find(x=>x.id===dl.dataset.download);if(r&&stage(r)==='검수 완료')downloadReportPdf(r);return;}let del=e.target.closest('[data-delete]');if(del){deleteTarget=del.dataset.delete;let r=records.find(x=>x.id===deleteTarget);$('#deleteMessage').textContent=`"${r?.product||'선택한 입고 건'}"을 삭제할까요?`;$('#deleteModal').classList.add('show');return;}
+$('#rows').onclick=e=>{let dl=e.target.closest('[data-download]');if(dl){let r=records.find(x=>x.id===dl.dataset.download);if(r&&stage(r)==='검수 완료')downloadReportPdf(r);return;}let del=e.target.closest('[data-delete]');if(del){deleteTarget=del.dataset.delete;let r=records.find(x=>x.id===deleteTarget);$('#deleteMessage').textContent=`"${r?.product||'선택한 입고 건'}"을 삭제할까요?`;$('#deletePassword').value='';$('#deleteStatus').textContent='';$('#deleteModal').classList.add('show');$('#deletePassword').focus();return;}
  const target=e.target.closest('[data-registration],[data-edit]');
  if(!target)return;
  const {registration,edit}=target.dataset;
  const record=records.find(r=>r.id===(registration??edit));
  if(record)openForm(record,registration!==undefined?'edit':'inspect');
-};$('#deleteCancel').onclick=()=>{$('#deleteModal').classList.remove('show');deleteTarget=null};$('#deleteConfirm').onclick=async()=>{if(!deleteTarget)return;const {error}=await supabaseClient.from('qc_records').delete().eq('id',deleteTarget);if(error){$('#deleteMessage').textContent='삭제 내용을 저장하지 못했습니다. 다시 시도해주세요.';return;}$('#deleteModal').classList.remove('show');deleteTarget=null;await loadRecords();};
+};
+function closeDelete(){
+ $('#deletePassword').value='';
+ $('#deleteModal').classList.remove('show');
+ deleteTarget=null;
+}
+$('#deleteCancel').onclick=closeDelete;
+$('#deleteConfirm').onclick=async()=>{
+ const input=$('#deletePassword'),status=$('#deleteStatus'),button=$('#deleteConfirm'),id=deleteTarget;
+ if(!id||button.disabled)return;
+ if(!input.value){status.textContent='삭제 비밀번호를 입력해주세요.';input.focus();return;}
+ button.disabled=true;
+ status.textContent='';
+ try{
+  const message=await protectedChange('delete',id,recordVersions.get(id),null,input);
+  if(message){if(deleteTarget===id){status.textContent=message;input.focus();}return;}
+  if(deleteTarget===id)closeDelete();
+  await loadRecords();
+ }catch{status.textContent='삭제 요청에 실패했습니다. 연결 상태를 확인해주세요.';}
+ finally{button.disabled=false;}
+};
 </script></body></html>
