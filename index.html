@@ -28,7 +28,7 @@
 <div class="modal" id="modal"><div class="dialog"><div class="dialoghead"><h2 id="dialogTitle">입고 건 등록</h2><button id="close" data-dismiss-modal>닫기 ✕</button></div><form id="form" autocomplete="off"><div class="content"><div class="fields register-fields">
 <div class="field span2"><label>제품명 *</label><input name="product" required placeholder="제품명 / 기획세트명"></div>
 <div class="field span2"><label>입고일 *</label><input name="date" type="text" required placeholder="예: 2026.12.11"></div>
-<div class="field span2"><label>사용기한</label><input name="expiry" type="text" placeholder="예: 2028.12.10/2029.01.15" title="/로 사용기한을 두 개까지 입력할 수 있습니다"></div>
+<div class="field span2"><label>사용기한</label><input name="expiry" type="text" placeholder="예: 2028.12.10/2029.01.15" title="날짜를 추가할 때마다 /를 입력하세요"></div>
 <div class="field span3"><label>Lot NO.</label><div id="lotInputs" class="fields" style="grid-template-columns:repeat(5,minmax(0,1fr));gap:7px"><input name="lot1" placeholder="Lot NO. 1"><input name="lot2" placeholder="Lot NO. 2"><input name="lot3" placeholder="Lot NO. 3"><input name="lot4" placeholder="Lot NO. 4"><input name="lot5" placeholder="Lot NO. 5"></div></div>
 <div class="field"><label>입고수량</label><input name="qty" type="number" min="0"></div>
 <div class="field span2"><label>입고 건 메모</label><input name="memo" placeholder="선택 입력"></div></div>
@@ -367,7 +367,7 @@ async function save(e){
  }
  if(mode==='register'||mode==='edit'){
   const slots=Array.from({length:5},(_,i)=>f.elements['lot'+(i+1)].value.trim());
-  const fields={product,date,qty:f.elements.qty.value,lots:slots.filter(Boolean),expiry:f.elements.expiry.value.replace(/\/$/,''),memo:f.elements.memo.value};
+  const fields={product,date,qty:f.elements.qty.value,lots:slots.filter(Boolean),expiry:expiryDates(f.elements.expiry.value).join('/'),memo:f.elements.memo.value};
   if(mode==='edit'){
    if(!$('#editPassword').value){
     status.textContent='수정 비밀번호를 입력해주세요.';status.style.color='#a83232';$('#editPassword').focus();return;
@@ -422,8 +422,8 @@ function closeReceiptForm(){
 }
 $('#close').onclick=$('#cancel').onclick=closeReceiptForm;
 $('#saveBtn').addEventListener('click',()=>save());
-function expiryForReport(r){
- return String(r.expiry||'').replace(/(\d{4}\.\d{2}\.\d{2})\s*\/\s*(?=\d{4}\.\d{2}\.\d{2})/,'$1\n');
+function expiryDates(value){
+ return String(value||'').split('/').map(part=>part.trim()).filter(Boolean);
 }
 function formatDatePart(value){
  const digits=value.replace(/\D/g,'').slice(0,8);
@@ -433,16 +433,18 @@ function formatReceiptDate(input){
  // Normalize pasted YYYY/MM/DD dates without moving the cursor.
  const raw=input.value.replace(/(\d{4})\/(\d{2})\/(\d{2})/g,'$1.$2.$3');
  const caret=input.selectionStart??raw.length;
- const parts=input.name==='expiry'?raw.split('/',2):[raw];
+ const multiple=input.name==='expiry';
+ const parts=multiple?raw.split('/'):[raw];
  const formatted=parts.map(formatDatePart);
- const second=parts.length===2&&caret>parts[0].length;
- const offset=second?parts[0].length+1:0;
- const digitsBefore=raw.slice(offset,caret).replace(/\D/g,'').length;
- const part=formatted[second?1:0];
+ const prefix=raw.slice(0,caret);
+ const index=multiple?prefix.split('/').length-1:0;
+ const offset=multiple?prefix.lastIndexOf('/')+1:0;
+ const digitsBefore=prefix.slice(offset).replace(/\D/g,'').length;
+ const part=formatted[index];
  let next=0,seen=0;
  while(next<part.length&&seen<digitsBefore){if(/\d/.test(part[next]))seen++;next++;}
  if(part[next]==='.')next++;
- if(second)next+=formatted[0].length+1;
+ for(let i=0;i<index;i++)next+=formatted[i].length+1;
  input.value=formatted.join('/');
  input.setSelectionRange(next,next);
 }
@@ -465,7 +467,12 @@ function buildReportSheet(r){
  add({1:c('검수보고서',1),5:c('디자인팀',3),7:c('상품개발팀',3),9:c('구매팀',3),11:c('제조판매관리자',3)},['A1:D2','E1:F1','G1:H1','I1:J1','K1:L1']);
  add({5:c('㊞',8),7:c('㊞',8),9:c('㊞',8),11:c('㊞',8)},['E2:F2','G2:H2','I2:J2','K2:L2']);
  add({1:c('제품명',3),3:c('입고일',3),5:c('입고수량',3),7:c('Lot NO.',3),10:c('사용기한',3)},['A3:B3','C3:D3','E3:F3','G3:I3','J3:L3']);
- add({1:c(r.product,5),3:c(r.date,5),5:c(r.qty||'',5),7:c(lotsOf(r).join('\n'),5),10:c(expiryForReport(r),5)},['A4:B4','C4:D4','E4:F4','G4:I4','J4:L4']);
+ const dates=expiryDates(r.expiry);
+ add({1:c(r.product,5),3:c(r.date,5),5:c(r.qty||'',5),7:c(lotsOf(r).join('\n'),5),10:c(dates.slice(0,20).join('\n'),5)},['A4:B4','C4:D4','E4:F4','G4:I4','J4:L4']);
+ for(let i=20;i<dates.length;i++){
+  const n=row+1;
+  add({1:c('사용기한 (계속)',3),4:c(dates[i],5)},['A'+n+':C'+n,'D'+n+':L'+n]);
+ }
  const section=(t)=>{const d=r.teams?.[t.key]||{};const lots=lotsOf(r),teamLabel=t.key==='purchase'?'구매팀':t.name;
    if(t.key==='development'){
     let h=row+1;add({1:c(teamLabel,2),3:c('Lot NO.',3),4:c('전성분',3),6:c('주의사항 문구',3),8:c('내용물',3),10:c('기타',3)},[`A${h}:B${h}`,`D${h}:E${h}`,`F${h}:G${h}`,`H${h}:I${h}`,`J${h}:L${h}`]);
@@ -487,12 +494,12 @@ function buildReportSheet(r){
  add({1:c('위와 같이 입고 관리품에 대한 검수 결과를 평가합니다.',5)},['A'+row+':L'+row]);
  add({9:c('검수일',3),11:c(new Date().toISOString().slice(0,10),5)},['I'+row+':J'+row,'K'+row+':L'+row]);
  add({9:c('최종 검수자',3),11:c('',5)},['I'+row+':J'+row,'K'+row+':L'+row]);
- const maxRow=row;const xmlRows=rows.map(rr=>{let cells=Object.entries(rr.cells).map(([col,v])=>{let ref=colName(Number(col))+rr.n;return `<c r="${ref}" s="${v.s}" t="inlineStr"><is><t xml:space="preserve">${xEsc(v.v)}</t></is></c>`}).join('');return `<row r="${rr.n}" ht="${rr.n===1||rr.n===2?25:rr.n===4?42:24}" customHeight="1">${cells}</row>`}).join('');
+ const maxRow=row;const xmlRows=rows.map(rr=>{let cells=Object.entries(rr.cells).map(([col,v])=>{let ref=colName(Number(col))+rr.n;return `<c r="${ref}" s="${v.s}" t="inlineStr"><is><t xml:space="preserve">${xEsc(v.v)}</t></is></c>`}).join('');return `<row r="${rr.n}" ht="${rr.n===1||rr.n===2?25:rr.n===4?Math.max(42,Math.min(20,dates.length)*17+6):24}" customHeight="1">${cells}</row>`}).join('');
  const mergeXml=merges.length?`<mergeCells count="${merges.length}">${merges.map(x=>`<mergeCell ref="${x}"/>`).join('')}</mergeCells>`:'';
  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:L${maxRow}"/><sheetViews><sheetView workbookViewId="0"/></sheetViews><cols><col min="1" max="2" width="12" customWidth="1"/><col min="3" max="12" width="12" customWidth="1"/></cols><sheetData>${xmlRows}</sheetData>${mergeXml}<pageMargins left="0.22" right="0.22" top="0.28" bottom="0.28" header="0.1" footer="0.1"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="1"/><pageSetUpPr fitToPage="1"/></worksheet>`;
 }
 function reportStyles(){return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="4"><font><sz val="9"/><name val="맑은 고딕"/></font><font><b/><sz val="22"/><name val="맑은 고딕"/></font><font><b/><sz val="10"/><name val="맑은 고딕"/></font><font><b/><sz val="9"/><color rgb="FFB00000"/><name val="맑은 고딕"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8E8E8"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDE7F2"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF222222"/></left><right style="thin"><color rgb="FF222222"/></right><top style="thin"><color rgb="FF222222"/></top><bottom style="thin"><color rgb="FF222222"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="9"><xf numFmtId="0" fontId="0" fillId="0" borderId="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="3" borderId="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="2" borderId="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="3" borderId="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="3" borderId="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="3" fillId="0" borderId="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`}
-function renderInspectionPage(r){
+function renderInspectionPage(r,dates){
  const W=1240,H=1754,M=70,TW=W-2*M,src=document.createElement('canvas');
  src.width=W;src.height=3200;
  const c=src.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,W,H);
@@ -515,12 +522,13 @@ function renderInspectionPage(r){
   chars.forEach((ch,j)=>c.fillText(ch,cx,cy+(j-(chars.length-1)/2)*step));
  });
  y+=topH+42;
- const summaryHeads=['제품명','입고일','입고수량','Lot NO.','사용기한'],summaryVals=[r.product,r.date,r.qty,lotsOf(r).join('\n'),expiryForReport(r)];
+ const summaryHeight=Math.max(65,12+24*dates.length);
+ const summaryHeads=['제품명','입고일','입고수량','Lot NO.','사용기한'],summaryVals=[r.product,r.date,r.qty,lotsOf(r).join('\n'),dates.join('\n')];
  const widths=[310,150,140,280,TW-880];let sx=M;
  summaryHeads.forEach((v,i)=>{cell(sx,y,widths[i],38,v,{size:18,bold:true,fill:'#e8e8e8'});sx+=widths[i];});
  y+=38;sx=M;
- summaryVals.forEach((v,i)=>{cell(sx,y,widths[i],65,v,{size:19});sx+=widths[i];});
- y+=65+42;
+ summaryVals.forEach((v,i)=>{cell(sx,y,widths[i],summaryHeight,v,{size:19});sx+=widths[i];});
+ y+=summaryHeight+42;
  const lotList=lotsOf(r),sectionGap=42;
  function section(title,heads,rows,issue,total){
   const headH=48,rowH=50,issueH=72,leftW=205,labelW=82,lotW=leftW-labelW,fieldW=(TW-leftW)/heads.length;
@@ -564,8 +572,30 @@ function renderInspectionPage(r){
  const contentBottom=y,available=H-120;fc.drawImage(src,0,0,W,contentBottom,0,0,W,available);
  return final.toDataURL('image/jpeg',0.93);
 }
+function renderReportPages(r){
+ const dates=expiryDates(r.expiry),firstPageCount=10,perPage=40;
+ const pages=[renderInspectionPage(r,dates.slice(0,firstPageCount))];
+ for(let start=firstPageCount;start<dates.length;start+=perPage){
+  const page=document.createElement('canvas');
+  page.width=1240;page.height=1754;
+  const ctx=page.getContext('2d');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,page.width,page.height);
+  ctx.fillStyle='#222';ctx.font='bold 32px "Malgun Gothic",sans-serif';
+  ctx.fillText('검수보고서 · 사용기한 (계속)',70,100);
+  ctx.font='22px "Malgun Gothic",sans-serif';
+  ctx.fillText(r.product+' · 입고일 '+r.date,70,148,1100);
+  dates.slice(start,start+perPage).forEach((date,i)=>{
+   const y=190+i*36;
+   ctx.strokeRect(70,y,1100,36);
+   ctx.fillText(String(start+i+1),90,y+26);
+   ctx.fillText(date,210,y+26);
+  });
+  pages.push(page.toDataURL('image/jpeg',0.93));
+ }
+ return pages;
+}
 function downloadReportsPdf(reports){
- const enc=new TextEncoder(),jpegPages=reports.map(renderInspectionPage),objects=[];
+ const enc=new TextEncoder(),jpegPages=reports.flatMap(renderReportPages),objects=[];
  objects[1]=enc.encode('<< /Type /Catalog /Pages 2 0 R >>');
  const kids=jpegPages.map((_,i)=>(3+i*3)+' 0 R').join(' ');
  objects[2]=enc.encode('<< /Type /Pages /Kids ['+kids+'] /Count '+jpegPages.length+' >>');
