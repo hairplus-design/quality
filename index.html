@@ -28,7 +28,7 @@
 <div class="modal" id="modal"><div class="dialog"><div class="dialoghead"><h2 id="dialogTitle">입고 건 등록</h2><button id="close" data-dismiss-modal>닫기 ✕</button></div><form id="form" autocomplete="off"><div class="content"><div class="fields register-fields">
 <div class="field span2"><label>제품명 *</label><input name="product" required placeholder="제품명 / 기획세트명"></div>
 <div class="field span2"><label>입고일 *</label><input name="date" type="text" required placeholder="예: 2026.12.11"></div>
-<div class="field span2"><label>사용기한</label><input name="expiry" type="text" placeholder="예: 2028.12.10"></div>
+<div class="field span2"><label>사용기한</label><input name="expiry" type="text" placeholder="예: 2028.12.10/2029.01.15" title="/로 사용기한을 두 개까지 입력할 수 있습니다"></div>
 <div class="field span3"><label>Lot NO.</label><div id="lotInputs" class="fields" style="grid-template-columns:repeat(5,minmax(0,1fr));gap:7px"><input name="lot1" placeholder="Lot NO. 1"><input name="lot2" placeholder="Lot NO. 2"><input name="lot3" placeholder="Lot NO. 3"><input name="lot4" placeholder="Lot NO. 4"><input name="lot5" placeholder="Lot NO. 5"></div></div>
 <div class="field"><label>입고수량</label><input name="qty" type="number" min="0"></div>
 <div class="field span2"><label>입고 건 메모</label><input name="memo" placeholder="선택 입력"></div></div>
@@ -367,7 +367,7 @@ async function save(e){
  }
  if(mode==='register'||mode==='edit'){
   const slots=Array.from({length:5},(_,i)=>f.elements['lot'+(i+1)].value.trim());
-  const fields={product,date,qty:f.elements.qty.value,lots:slots.filter(Boolean),expiry:f.elements.expiry.value,memo:f.elements.memo.value};
+  const fields={product,date,qty:f.elements.qty.value,lots:slots.filter(Boolean),expiry:f.elements.expiry.value.replace(/\/$/,''),memo:f.elements.memo.value};
   if(mode==='edit'){
    if(!$('#editPassword').value){
     status.textContent='수정 비밀번호를 입력해주세요.';status.style.color='#a83232';$('#editPassword').focus();return;
@@ -421,17 +421,33 @@ function closeReceiptForm(){
  restoreSearch();
 }
 $('#close').onclick=$('#cancel').onclick=closeReceiptForm;
-$('#saveBtn').addEventListener('click',()=>save());$('#form').addEventListener('input',e=>{
- if(!e.target.matches('[name="date"],[name="expiry"]'))return;
- const input=e.target, raw=input.value, caret=input.selectionStart??raw.length;
- const digits=raw.replace(/\D/g,'').slice(0,8);
- const digitsBefore=raw.slice(0,caret).replace(/\D/g,'').length;
- const formatted=digits.length>6?digits.slice(0,4)+'.'+digits.slice(4,6)+'.'+digits.slice(6):digits.length>4?digits.slice(0,4)+'.'+digits.slice(4):digits;
- input.value=formatted;
+$('#saveBtn').addEventListener('click',()=>save());
+function expiryForReport(r){
+ return String(r.expiry||'').replace(/(\d{4}\.\d{2}\.\d{2})\s*\/\s*(?=\d{4}\.\d{2}\.\d{2})/,'$1\n');
+}
+function formatDatePart(value){
+ const digits=value.replace(/\D/g,'').slice(0,8);
+ return [digits.slice(0,4),digits.slice(4,6),digits.slice(6)].filter(Boolean).join('.');
+}
+function formatReceiptDate(input){
+ // Normalize pasted YYYY/MM/DD dates without moving the cursor.
+ const raw=input.value.replace(/(\d{4})\/(\d{2})\/(\d{2})/g,'$1.$2.$3');
+ const caret=input.selectionStart??raw.length;
+ const parts=input.name==='expiry'?raw.split('/',2):[raw];
+ const formatted=parts.map(formatDatePart);
+ const second=parts.length===2&&caret>parts[0].length;
+ const offset=second?parts[0].length+1:0;
+ const digitsBefore=raw.slice(offset,caret).replace(/\D/g,'').length;
+ const part=formatted[second?1:0];
  let next=0,seen=0;
- while(next<formatted.length&&seen<digitsBefore){if(/\d/.test(formatted[next]))seen++;next++;}
- if(digitsBefore>=4&&formatted[next]==='.')next++;
+ while(next<part.length&&seen<digitsBefore){if(/\d/.test(part[next]))seen++;next++;}
+ if(part[next]==='.')next++;
+ if(second)next+=formatted[0].length+1;
+ input.value=formatted.join('/');
  input.setSelectionRange(next,next);
+}
+$('#form').addEventListener('input',e=>{
+ if(e.target.matches('[name="date"],[name="expiry"]'))formatReceiptDate(e.target);
 });
 $('#form').addEventListener('submit',e=>e.preventDefault());$('#form').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName!=='TEXTAREA'){e.preventDefault();}});['from','to'].forEach(id=>$('#'+id).addEventListener('input',render));$('#clear').onclick=()=>{searchTerm=$('#search').value=$('#from').value=$('#to').value='';statFilter='all';render()};
 $('#teams').addEventListener('click',e=>{let remove=e.target.closest('.remove-location');if(remove){let box=remove.closest('.location-box'),rows=box.querySelector('.location-rows');remove.closest('.location-row').remove();rows.querySelectorAll('.location-row input[name^="purchase_qty_"]').forEach((input,index)=>input.name='purchase_qty_'+index);let sum=[...rows.querySelectorAll('input[name^="purchase_qty_"]')].reduce((n,input)=>n+(Number(input.value)||0),0);box.querySelector('.location-total').textContent=sum;return;}let qc=e.target.closest('.qc-check-toggle');if(qc){let input=qc.parentElement.querySelector('.qc-check-input'),checked=qc.getAttribute('aria-pressed')!=='true';input.value=checked?'이상없음':'';qc.setAttribute('aria-pressed',String(checked));qc.classList.toggle('checked',checked);return;}let pb=e.target.closest('.place-btn');if(pb){pb.parentElement.querySelectorAll('.place-btn').forEach(b=>b.classList.toggle('active',b===pb));return;}if(e.target.closest('.add-location')){let box=e.target.closest('.location-box'),rows=box.querySelector('.location-rows'),n=rows.querySelectorAll('.location-row').length;let row=document.createElement('div');row.className='location-row';row.innerHTML=`<div class="place-options">${['인터팜','YM글로벌','본사'].map(place=>`<button type="button" class="place-btn" data-place="${place}">${place}</button>`).join('')}</div><input name="purchase_qty_${n}" type="number" min="0" placeholder="수량"><button type="button" class="remove-location" aria-label="입고처 삭제" title="입고처 삭제">×</button>`;rows.appendChild(row);}});$('#teams').addEventListener('input',e=>{if(e.target.matches('.qc-check-input')){let button=e.target.parentElement.querySelector('.qc-check-toggle'),checked=e.target.value==='이상없음';button.setAttribute('aria-pressed',String(checked));button.classList.toggle('checked',checked);}if(e.target.matches('input[name^="purchase_qty_"]')){let box=e.target.closest('.location-box'),sum=[...box.querySelectorAll('input[name^="purchase_qty_"]')].reduce((n,x)=>n+(Number(x.value)||0),0);box.querySelector('.location-total').textContent=sum;}});
@@ -449,7 +465,7 @@ function buildReportSheet(r){
  add({1:c('검수보고서',1),5:c('디자인팀',3),7:c('상품개발팀',3),9:c('구매팀',3),11:c('제조판매관리자',3)},['A1:D2','E1:F1','G1:H1','I1:J1','K1:L1']);
  add({5:c('㊞',8),7:c('㊞',8),9:c('㊞',8),11:c('㊞',8)},['E2:F2','G2:H2','I2:J2','K2:L2']);
  add({1:c('제품명',3),3:c('입고일',3),5:c('입고수량',3),7:c('Lot NO.',3),10:c('사용기한',3)},['A3:B3','C3:D3','E3:F3','G3:I3','J3:L3']);
- add({1:c(r.product,5),3:c(r.date,5),5:c(r.qty||'',5),7:c(lotsOf(r).join('\n'),5),10:c(r.expiry||'',5)},['A4:B4','C4:D4','E4:F4','G4:I4','J4:L4']);
+ add({1:c(r.product,5),3:c(r.date,5),5:c(r.qty||'',5),7:c(lotsOf(r).join('\n'),5),10:c(expiryForReport(r),5)},['A4:B4','C4:D4','E4:F4','G4:I4','J4:L4']);
  const section=(t)=>{const d=r.teams?.[t.key]||{};const lots=lotsOf(r),teamLabel=t.key==='purchase'?'구매팀':t.name;
    if(t.key==='development'){
     let h=row+1;add({1:c(teamLabel,2),3:c('Lot NO.',3),4:c('전성분',3),6:c('주의사항 문구',3),8:c('내용물',3),10:c('기타',3)},[`A${h}:B${h}`,`D${h}:E${h}`,`F${h}:G${h}`,`H${h}:I${h}`,`J${h}:L${h}`]);
@@ -499,7 +515,7 @@ function renderInspectionPage(r){
   chars.forEach((ch,j)=>c.fillText(ch,cx,cy+(j-(chars.length-1)/2)*step));
  });
  y+=topH+42;
- const summaryHeads=['제품명','입고일','입고수량','Lot NO.','사용기한'],summaryVals=[r.product,r.date,r.qty,lotsOf(r).join('\n'),r.expiry];
+ const summaryHeads=['제품명','입고일','입고수량','Lot NO.','사용기한'],summaryVals=[r.product,r.date,r.qty,lotsOf(r).join('\n'),expiryForReport(r)];
  const widths=[310,150,140,280,TW-880];let sx=M;
  summaryHeads.forEach((v,i)=>{cell(sx,y,widths[i],38,v,{size:18,bold:true,fill:'#e8e8e8'});sx+=widths[i];});
  y+=38;sx=M;
